@@ -6,6 +6,7 @@ import android.graphics.drawable.Drawable
 import android.view.animation.LinearInterpolator
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
@@ -29,6 +30,7 @@ class FakeIcon(private val bg: Int, private val glyph: String) : Drawable() {
 
 /** ./gradlew recordPaparazziDebug → app/src/test/snapshots */
 class ScreensTest {
+    @Before fun still() { Motion.entry = false }
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.NoActionBar")
 
     private val apps by lazy { listOf(

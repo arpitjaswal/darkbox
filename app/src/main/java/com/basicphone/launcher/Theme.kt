@@ -11,61 +11,45 @@ import android.view.WindowInsetsController
 import android.widget.TextView
 
 /**
- * Two warm worlds:
- *  • Hallway (cream, light) for outside a session: start and done.
- *  • Room (warm near-black, never slate) for inside the box.
- * One accent, green, which only ever means "live / locked in".
+ * Liquid Glass tokens.
+ * primary #1A1A1A · secondary #4A4A4A · accent #0066FF · neutral #FFFFFF. Never pure black.
+ * Light world (start and done) and dark world (inside the session).
  */
 object T {
-    // Hallway
-    const val CREAM = 0xFFF2EFE4.toInt()
-    const val CREAM_CARD = 0xFFFBF9F1.toInt()
-    const val CREAM_PRESSED = 0xFFEAE6D8.toInt()
-    const val DIVIDER_L = 0xFFDDD8C8.toInt()
-    const val INK = 0xFF1A1A1A.toInt()
-    const val INK2 = 0xFF6B6453.toInt()
-    const val INK3 = 0xFF9A9483.toInt()
+    const val PRIMARY = 0xFF1A1A1A.toInt()
+    const val SECONDARY = 0xFF4A4A4A.toInt()
+    const val MUTED = 0xFF8A8A8E.toInt()
+    const val ACCENT = 0xFF0066FF.toInt()
+    const val ACCENT_DARK = 0xFF0052CC.toInt()   // 8% darker for pressed
+    const val NEUTRAL = 0xFFFFFFFF.toInt()
 
-    // Room
-    const val ROOM = 0xFF1A1A1A.toInt()
-    const val SURF1 = 0xFF242220.toInt()
-    const val SURF2 = 0xFF2E2B27.toInt()
-    const val DIVIDER_D = 0xFF3A372F.toInt()
-    const val CTEXT = 0xFFF2EFE4.toInt()
-    const val CTEXT2 = 0xFFB8B2A0.toInt()
-    const val CTEXT3 = 0xFF837D6D.toInt()
+    const val LIGHT_BASE = 0xFFF3F4F7.toInt()
+    const val DARK_BASE = 0xFF111114.toInt()     // off-black
 
-    // The single accent
-    const val ACCENT = 0xFF3FAE6E.toInt()
-    const val ACCENT_SOFT = 0x2E3FAE6E
-    const val ACCENT_INK = 0xFF07210F.toInt()
+    const val ON_DARK = 0xFFF5F5F7.toInt()
+    const val ON_DARK2 = 0xB3F5F5F7.toInt()      // 70%
+    const val ON_DARK3 = 0x73F5F5F7              // 45%
 
-    const val AMBER = 0xFFD98E2B.toInt()
-    const val AMBER_SOFT = 0x2ED98E2B
-    const val LEAVE = 0xFFE5575C.toInt()
+    const val WARN = 0xFFE08A00.toInt()
 
-    /** Test hook: swap typefaces by role. */
-    val overrides = HashMap<String, Typeface>()
+    /** Iridescent ramp, used for edges, ticks and the orb. Saturation capped. */
+    val IRIDESCENT = intArrayOf(0xFF3D8BFF.toInt(), 0xFF8A5CFF.toInt(), 0xFFFF5FA2.toInt(), 0xFFFFB86B.toInt(), 0xFF4FE3D0.toInt(), 0xFF3D8BFF.toInt())
+
+    // System UI stack: Roboto, or the OEM system font.
     private val cache = HashMap<Int, Typeface>()
-    private fun font(c: Context, id: Int): Typeface = cache.getOrPut(id) {
-        try { c.resources.getFont(id) } catch (e: Exception) { Typeface.DEFAULT }
-    }
-    /** DM Serif Display for titles, numbers and quotes. */
-    fun serif(c: Context) = overrides["serif"] ?: font(c, R.font.serif)
-    fun italic(c: Context) = overrides["italic"] ?: font(c, R.font.serif_italic)
-    fun display(c: Context) = serif(c)
-    /** Inter for every piece of UI text. */
-    fun regular(c: Context) = overrides["regular"] ?: font(c, R.font.sans_regular)
-    fun medium(c: Context) = overrides["medium"] ?: font(c, R.font.sans_medium)
-    fun semibold(c: Context) = overrides["semibold"] ?: font(c, R.font.sans_semibold)
-    fun bold(c: Context) = overrides["bold"] ?: font(c, R.font.sans_bold)
+    fun w(weight: Int): Typeface = cache.getOrPut(weight) { Typeface.create(Typeface.SANS_SERIF, weight, false) }
+    fun regular(@Suppress("UNUSED_PARAMETER") c: Context? = null) = w(400)
+    fun medium(@Suppress("UNUSED_PARAMETER") c: Context? = null) = w(500)
+    fun semibold(@Suppress("UNUSED_PARAMETER") c: Context? = null) = w(600)
+    fun bold(@Suppress("UNUSED_PARAMETER") c: Context? = null) = w(700)
+    fun display(c: Context? = null) = bold(c)
 }
 
 fun Context.dp(v: Number): Int =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
 fun Context.label(
-    s: CharSequence, sp: Float, face: Typeface = T.regular(this), color: Int = T.INK, tracking: Float = 0f,
+    s: CharSequence, sp: Float, face: Typeface = T.regular(), color: Int = T.PRIMARY, tracking: Float = 0f,
 ): TextView = TextView(this).apply {
     text = s; textSize = sp; typeface = face; setTextColor(color)
     letterSpacing = tracking; includeFontPadding = false
@@ -81,11 +65,10 @@ fun View.fitSystemBars() {
     }
 }
 
-/** Dark icons on the cream hallway, light icons in the room. */
+/** Transparent bars over the liquid background; dark icons on light, light icons on dark. */
 fun Activity.hallway(light: Boolean) {
-    val bg = if (light) T.CREAM else T.ROOM
-    window.setBackgroundDrawable(ColorDrawable(bg))
-    @Suppress("DEPRECATION") run { window.statusBarColor = bg; window.navigationBarColor = bg }
+    window.setBackgroundDrawable(ColorDrawable(if (light) T.LIGHT_BASE else T.DARK_BASE))
+    @Suppress("DEPRECATION") run { window.statusBarColor = 0; window.navigationBarColor = 0 }
     val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
     window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
 }

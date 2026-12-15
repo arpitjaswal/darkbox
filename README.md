@@ -60,16 +60,18 @@ Then turn off Wireless debugging, add your accounts back, and install Uber, Maps
 
 **To uninstall:** between sessions, tap *Remove device owner* on the start screen, then uninstall normally.
 
-## Design
-Two warm worlds. **Outside a session is the cream "hallway"**: the start and done screens, with rounded cream cards,
-soft shadows and ink text. **Inside is the warm dark "room"** (`#1A1A1A`, never cold grey). There's one accent, green,
-and it only ever means *locked in*.
-
-- **Type:** DM Serif Display for titles, numbers and quotes; Inter for interface text. Both are open-license (OFL).
-- **Shapes:** everything is a pill or a circle. App icons are masked round and shown in warm grey.
-- **Motion:** one signature pulse, a slowly breathing green dot. The session dial (`session.gif`) has 120 ticks that
-  light up as time passes, a glowing green leading tick, a breathing green glow and odometer-style digits.
-- **Session layouts:** circular icons with names (3 per row), icons only (4 per row), or names as pills.
+## Design: Liquid Glass
+- **Living background:** soft iridescent blobs that drift, stretch and rotate on a 24 s loop. Pastel on light
+  screens (start and done), deep blue/violet/pink on the off-black session screen. Never pure black.
+- **Glass surfaces:** translucent fill, a top sheen, and a 1dp light-catching gradient edge. Hero panels and the slide
+  track get an iridescent edge.
+- **Chromatic aberration:** a subtle red/cyan split on the big numbers (45:00, the countdown, "Done.").
+- **Session dial** (`session.gif`): 120 ticks, with elapsed ticks running through an iridescent sweep (blue, violet,
+  pink, amber, teal), a glowing leading tick, a breathing iridescent glow, and odometer-style digits.
+- **Type:** the system font (bold with tight tracking for headlines, 400 for body, 500 caps for labels), monospace for the adb command.
+- **Shape and colour:** 12dp corners, primary #1A1A1A, secondary #4A4A4A, accent #0066FF. Icons are drawn as shapes, never emoji.
+- **Motion:** content fades and rises in (16dp, 480ms, 100ms stagger), with spring easing. Presses drop 1dp,
+  the layout picker's pill glides between options, and a shimmer sweeps across "Slide to lock".
 
 ## Development
 ```sh
@@ -88,4 +90,5 @@ real updates, because a device-owner app can only be updated with the same signi
 | `SessionActivity.kt` / `StartActivity.kt` | The box, and the start screen |
 | `Prefs.kt` | Session screen layout (icons and names / icons / names) |
 | `Apps.kt` | The fixed allowlist: Phone, Messages, UPI, rides, Maps |
+| `Glass.kt` | Liquid background, glass surface, chromatic text, drawn icons |
 | `Screens.kt` / `Components.kt` / `Countdown.kt` / `Theme.kt` | UI |

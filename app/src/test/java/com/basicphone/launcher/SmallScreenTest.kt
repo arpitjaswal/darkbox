@@ -2,11 +2,13 @@ package com.basicphone.launcher
 
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
 /** Worst case: a short 360×640 dp phone with the system font at 130%, plus 7 allowed apps. */
 class SmallScreenTest {
+    @Before fun still() { Motion.entry = false }
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(fontScale = 1.3f), theme = "android:Theme.Material.NoActionBar")
     private val apps by lazy {
         listOf("Phone" to 0xFF1E8E3E, "Messages" to 0xFF1A73E8, "Google Pay" to 0xFFEA4335, "PhonePe" to 0xFF5F259F,
