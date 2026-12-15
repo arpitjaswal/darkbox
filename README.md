@@ -118,12 +118,24 @@ Requirements: JDK 17 and the Android SDK (platform 35).
 
 ```sh
 ./gradlew assembleRelease        # APK → app/build/outputs/apk/release/app-release.apk
-./gradlew recordPaparazziDebug   # render every screen → app/src/test/snapshots/
-./gradlew verifyPaparazziDebug   # check screens against the recorded snapshots
+./gradlew verifyPaparazziDebug   # run every test, comparing screens with the recorded snapshots
+./gradlew recordPaparazziDebug   # after a UI change: re-record the snapshots
+./gradlew lintDebug
 ```
 
-Every screen is a plain function of its data, so the whole UI is covered by [Paparazzi](https://github.com/cashapp/paparazzi)
-snapshot tests, including a small 360×640 dp phone with 130% font size.
+### Tests
+
+| Suite | What it checks |
+|---|---|
+| `SessionLogicTest` | The 45-minute clock on uptime, reboots not counting, early vs full sessions, cool-down timing, friend-key tries and lock-out |
+| `PrefsAppsTest` | Setup choices, the six-app cap, the key stored only as a salted hash, which apps are allowed and suggested |
+| `LockdownTest` | Device-owner policy: lock-task allowlist and features, user restrictions, keyguard, uninstall block, and undoing all of it |
+| `FlowTest` | The real activities: setup end to end, sharing the key, home, starting a session, Back doing nothing, the timer ending, friend key right/wrong, cool-down, reboot |
+| `OldAndroidTest` | Setup, the box and the foreground service on Android 9 and 10 |
+| `ScreensTest`, `SmallScreenTest` | [Paparazzi](https://github.com/cashapp/paparazzi) snapshots of every screen, including a small 360×640 dp phone at 130% font size |
+
+Logic and flow tests run on [Robolectric](https://robolectric.org), which runs the real Android framework on the JVM.
+Lockdown itself still needs a real phone to confirm, since only a device owner on real hardware enforces lock-task mode.
 
 > [!NOTE]
 > Release builds are currently signed with the debug key. Set up your own signing config before publishing.

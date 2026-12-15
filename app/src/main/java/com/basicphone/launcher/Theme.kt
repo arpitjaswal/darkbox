@@ -6,8 +6,6 @@ import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
 import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.widget.TextView
 
 /**
@@ -55,11 +53,11 @@ fun Context.label(
     letterSpacing = tracking; includeFontPadding = false
 }
 
-/** Pad a view by the system bars (Android 15 draws edge-to-edge). */
+/** Pad a view by the system bars. AndroidX compat, so it works back to Android 9. */
 fun View.fitSystemBars() {
     val l = paddingLeft; val t = paddingTop; val r = paddingRight; val b = paddingBottom
-    setOnApplyWindowInsetsListener { v, insets ->
-        val bars = insets.getInsets(WindowInsets.Type.systemBars())
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
+        val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         v.setPadding(l + bars.left, t + bars.top, r + bars.right, b + bars.bottom)
         insets
     }
@@ -68,7 +66,9 @@ fun View.fitSystemBars() {
 /** Transparent bars over the liquid background; dark icons on light, light icons on dark. */
 fun Activity.hallway(light: Boolean) {
     window.setBackgroundDrawable(ColorDrawable(if (light) T.LIGHT_BASE else T.DARK_BASE))
+    androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)   // edge-to-edge on every version
     @Suppress("DEPRECATION") run { window.statusBarColor = 0; window.navigationBarColor = 0 }
-    val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-    window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
+    androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+        isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light
+    }
 }

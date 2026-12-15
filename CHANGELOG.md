@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1
+
+### Fixed
+- Crash when starting a session on Android 9 (foreground service type needs Android 10).
+- Crash on every screen on Android 9 and 10 (edge-to-edge insets used Android 11 APIs); now uses AndroidX compat.
+- Boot receiver now ignores broadcasts other than boot completed.
+
+### Changed
+- Replaced the `QUERY_ALL_PACKAGES` permission with a narrower `<queries>` declaration.
+
+### Added
+- 69 tests: Robolectric logic and flow tests (including Android 9 and 10), alongside the screen snapshots. CI runs them and lint.
+
 ## 0.5.0
 
 ### Changed

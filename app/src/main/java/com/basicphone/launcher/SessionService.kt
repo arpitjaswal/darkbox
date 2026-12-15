@@ -47,7 +47,9 @@ class SessionService : Service() {
         nm.createNotificationChannel(NotificationChannel("session", "Session", NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, "session").setSmallIcon(android.R.drawable.ic_lock_idle_lock)
             .setContentTitle("Darkbox session").setOngoing(true).build()
-        startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        // ServiceCompat passes the service type only where Android supports it (10+), so Android 9 doesn't crash
+        androidx.core.app.ServiceCompat.startForeground(this, 1, n,
+            if (android.os.Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0)
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
         handler.post(loop)
     }

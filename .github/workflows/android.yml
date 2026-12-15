@@ -17,8 +17,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build
         run: ./gradlew assembleRelease
-      - name: Snapshot tests
-        run: ./gradlew testDebugUnitTest
+      - name: Tests (logic, flows, Android 9/10, screen snapshots)
+        run: ./gradlew verifyPaparazziDebug
+      - name: Lint
+        run: ./gradlew lintDebug
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: reports
+          path: app/build/reports/
       - uses: actions/upload-artifact@v4
         with:
           name: Darkbox

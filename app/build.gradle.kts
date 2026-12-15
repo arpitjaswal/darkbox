@@ -10,8 +10,8 @@ android {
         applicationId = "com.basicphone.launcher"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.5.1"
     }
     buildTypes {
         release {
@@ -22,6 +22,7 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
+    testOptions { unitTests.isIncludeAndroidResources = true }
 }
 
 dependencies {
@@ -35,4 +36,9 @@ dependencies {
     implementation("nl.dionsegijn:konfetti-xml:2.0.4")                     // Konfetti (session done)
     implementation("com.skyfishjy.ripplebackground:library:1.0.1@aar")     // Android Ripple Background (live pulse)
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1") {  // real Android framework on the JVM
+        exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")  // 158 MB; only for native SQLite/graphics
+    }
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("androidx.test.ext:junit:1.2.1")
 }
