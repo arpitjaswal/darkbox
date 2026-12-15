@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android Ripple Background: the breathing "live" dot -->
+<com.skyfishjy.library.RippleBackground xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="22dp"
+    android:layout_height="22dp"
+    app:rb_color="#4D8DFF"
+    app:rb_radius="3dp"
+    app:rb_rippleAmount="2"
+    app:rb_duration="2400"
+    app:rb_scale="3.4">
+    <View
+        android:layout_width="7dp"
+        android:layout_height="7dp"
+        android:layout_centerInParent="true"
+        android:background="@drawable/dot" />
+</com.skyfishjy.library.RippleBackground>

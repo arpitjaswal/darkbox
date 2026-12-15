@@ -8,7 +8,7 @@
     <application
         android:label="@string/app_name"
         android:icon="@android:drawable/ic_lock_idle_lock"
-        android:theme="@style/Theme.Basic">
+        android:theme="@style/Theme.Darkbox">
 
         <!-- Between sessions: the app you open from your normal launcher. -->
         <activity

@@ -2,14 +2,25 @@ package com.basicphone.launcher
 
 import android.content.Context
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.progressindicator.CircularProgressIndicator
+import nl.dionsegijn.konfetti.core.Party
+import nl.dionsegijn.konfetti.core.Position
+import nl.dionsegijn.konfetti.core.emitter.Emitter
+import nl.dionsegijn.konfetti.xml.KonfettiView
+import java.util.concurrent.TimeUnit
 
 /** Screens are plain functions of their data, so they can be rendered in tests. */
 object Screens {
@@ -22,8 +33,9 @@ object Screens {
     fun clock(ms: Long): String { val s = (ms + 999) / 1000; return "%d:%02d".format(s / 60, s % 60) }
 
     private fun Context.heightDp() = resources.displayMetrics.heightPixels / resources.displayMetrics.density
+    private fun Context.short() = heightDp() < 700 || resources.configuration.fontScale > 1.15f
 
-    // ================================================================ HOME (light glass, never scrolls)
+    // ================================================================ HOME (light, never scrolls)
     data class HomeModel(val owner: Boolean, val apps: List<AppItem>, val exit: Prefs.Exit, val sessions: Int, val totalMs: Long)
 
     fun exitLine(e: Prefs.Exit) = when (e) {
@@ -32,68 +44,61 @@ object Screens {
         Prefs.Exit.COOLDOWN -> "Leaving early costs a 10-minute wait."
     }
 
-    /** Returns the root FrameLayout so the activity can lay a sheet over it. */
-    fun home(c: Context, m: HomeModel, onStart: () -> Unit, onApps: () -> Unit, onMenu: () -> Unit): FrameLayout {
+    fun home(base: Context, m: HomeModel, onStart: () -> Unit, onApps: () -> Unit, onMenu: (View) -> Unit): FrameLayout {
+        val c = base.themed(false)
         val (root, col, _) = c.screen(dark = false)
         val enter = mutableListOf<View>()
-        val short = c.heightDp() < 700
 
-        // header: mark + wordmark, settings
         val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         top.addView(BoxMark(c), LinearLayout.LayoutParams(c.dp(30), c.dp(30)))
-        top.addView(c.label("darkbox", 21f, T.bold(), tracking = -0.035f).apply { setPadding(c.dp(10), 0, 0, c.dp(2)) },
+        top.addView(c.text("darkbox", TA.title).apply { letterSpacing = -0.03f; typeface = android.graphics.Typeface.create(typeface, 700, false); setPadding(c.dp(10), 0, 0, c.dp(2)) },
             LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        top.addView(c.iconButton(Glyph.Kind.SLIDERS, false, 42, onMenu).apply { contentDescription = "Settings" })
+        lateinit var menu: MaterialButton
+        menu = c.iconButton(R.drawable.ic_tune, "Settings") { onMenu(menu) }
+        top.addView(menu)
         col.addView(top); enter += top
         col.grow()
 
-        // hero
-        val hero = c.glass(dark = false, padH = 22, padV = if (short) 18 else 24)
-        val chip = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        chip.addView(PulseDot(c, if (m.owner) T.ACCENT else T.WARN), LinearLayout.LayoutParams(c.dp(14), c.dp(14)).apply { rightMargin = c.dp(6) })
-        chip.addView(c.caps(if (m.owner) "Ready" else "Setup needed", if (m.owner) T.SECONDARY else T.WARN))
-        hero.addView(chip)
-        val big = if (short) 72f else 92f
-        hero.addView(ChromaticText(c, "45:00", big, T.PRIMARY, dark = false, tracking = -0.045f),
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = c.dp(4) })
-        hero.addView(c.label(exitLine(m.exit), 18f, T.semibold(), tracking = -0.01f))
-        hero.addView(c.hairline(0x141A1A1A).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, c.dp(if (short) 16 else 22), 0, c.dp(14)) })
+        val hero = c.card(dark = false, padH = 22, padV = if (c.short()) 18 else 24)
+        hero.body.addView(c.liveChip(if (m.owner) "Ready" else "Setup needed", false))
+        hero.body.addView(c.text("45:00", TA.display).apply {
+            textSize = if (c.short()) 72f else 92f; letterSpacing = -0.04f
+            typeface = android.graphics.Typeface.create(typeface, 700, false); setPadding(0, c.dp(6), 0, c.dp(4))
+        })
+        hero.body.addView(c.text(exitLine(m.exit), TA.titleMedium))
+        hero.body.addView(c.divider(false), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(0, c.dp(if (c.short()) 14 else 20), 0, c.dp(4)) })
 
-        // what's in the box: tap to change
-        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; pressable(0.985f, onApps) }
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
         val boxHead = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        boxHead.addView(c.caps("${m.apps.size} ${if (m.apps.size == 1) "app" else "apps"} in the box", T.SECONDARY), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        boxHead.addView(c.label("Edit", 13f, T.semibold(), T.ACCENT))
-        boxHead.addView(Glyph(c, Glyph.Kind.CHEVRON, T.ACCENT, 2f), LinearLayout.LayoutParams(c.dp(16), c.dp(16)))
+        boxHead.addView(c.text("${m.apps.size} ${if (m.apps.size == 1) "app" else "apps"} in the box", TA.label, TA.variant), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        boxHead.addView(c.textButton("Edit", R.drawable.ic_chevron_right) { onApps() }.apply { iconGravity = MaterialButton.ICON_GRAVITY_END })
         box.addView(boxHead)
-        val icons = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, c.dp(12), 0, 0) }
+        val icons = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         val avail = c.resources.displayMetrics.widthPixels - c.dp(84)
         val tile = minOf(44, ((avail / Prefs.MAX_APPS - c.dp(8)) / c.resources.displayMetrics.density).toInt())
         m.apps.take(Prefs.MAX_APPS).forEach { a ->
-            icons.addView(c.appTile(a.icon, tile, false).apply {
-                contentDescription = a.label
-                (layoutParams as LinearLayout.LayoutParams).rightMargin = c.dp(8)
-            })
+            icons.addView(c.appTile(a.icon, tile, false, a.label) { onApps() }.apply { (layoutParams as LinearLayout.LayoutParams).rightMargin = c.dp(8) })
         }
         box.addView(icons)
-        hero.addView(box)
+        hero.body.addView(box)
         col.addView(hero, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)); enter += hero
 
         if (m.sessions > 0) {
-            val stats = c.label("${m.sessions} ${if (m.sessions == 1) "session" else "sessions"} · ${duration(m.totalMs)} in the box",
-                13f, T.medium(), T.SECONDARY).apply { gravity = Gravity.CENTER; setPadding(0, c.dp(14), 0, 0) }
+            val stats = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, c.dp(12), 0, 0) }
+            stats.addView(c.chip("${m.sessions} ${if (m.sessions == 1) "session" else "sessions"}", R.drawable.ic_check))
+            stats.addView(c.chip(duration(m.totalMs), R.drawable.ic_schedule), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = c.dp(8) })
             col.addView(stats, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)); enter += stats
         }
         col.grow()
 
-        // action
-        val bar: View = if (m.owner) SlideToConfirm(c, "Slide to lock for 45 min", onStart) else {
-            val card = c.glass(dark = false, padH = 18, padV = 16)
-            card.addView(c.label("One-time setup", 16f, T.semibold()))
-            card.addView(c.label("Darkbox has to be device owner before it can lock anything. Run once from a computer:",
-                14f, T.regular(), T.SECONDARY).apply { setPadding(0, c.dp(6), 0, c.dp(10)); setLineSpacing(0f, 1.3f) })
-            card.addView(c.label("adb shell dpm set-device-owner ${c.packageName}/.AdminReceiver", 12f, android.graphics.Typeface.MONOSPACE).apply {
-                setTextIsSelectable(true); setPadding(c.dp(12), c.dp(10), c.dp(12), c.dp(10)); background = rounded(0x0F1A1A1A, c.dp(10).toFloat())
+        val bar: View = if (m.owner) c.slideToLock("Slide to lock for 45 min", onStart) else {
+            val card = c.card(dark = false, padH = 18, padV = 16)
+            card.body.addView(c.text("One-time setup", TA.titleMedium))
+            card.body.addView(c.text("Darkbox has to be device owner before it can lock anything. Run once from a computer:", TA.bodyMedium, TA.variant)
+                .apply { setPadding(0, c.dp(6), 0, c.dp(10)); setLineSpacing(0f, 1.2f) })
+            card.body.addView(c.text("adb shell dpm set-device-owner ${c.packageName}/.AdminReceiver", TA.bodyMedium).apply {
+                typeface = android.graphics.Typeface.MONOSPACE; textSize = 12f; setTextIsSelectable(true)
+                setPadding(c.dp(12), c.dp(10), c.dp(12), c.dp(10)); background = GradientDrawable().apply { setColor(0x0F1A1A1A); cornerRadius = c.dp(10).toFloat() }
             })
             card
         }
@@ -102,187 +107,153 @@ object Screens {
         return root
     }
 
-    /** Bottom sheet over any screen. Tapping outside closes it. */
-    fun sheet(c: Context, title: String, rows: List<Triple<Glyph.Kind, String, () -> Unit>>, onDismiss: () -> Unit, danger: Int = -1): View {
-        val scrim = FrameLayout(c).apply { setBackgroundColor(0x401A1A1A); setOnClickListener { onDismiss() } }
-        val card = c.glass(dark = false, padH = 8, padV = 10, radius = 28f).apply {
-            background = GlassDrawable(c, false, 28f, tint = 0xEBFFFFFF.toInt()); isClickable = true
-        }
-        card.addView(c.caps(title, T.SECONDARY).apply { setPadding(c.dp(16), c.dp(8), 0, c.dp(6)) })
-        rows.forEachIndexed { i, (kind, text, act) ->
-            val color = if (i == danger) 0xFFD93025.toInt() else T.PRIMARY
-            val row = LinearLayout(c).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(16), 0, c.dp(16), 0)
-                pressable(0.98f, act)
-            }
-            row.addView(Glyph(c, kind, color, 2f), LinearLayout.LayoutParams(c.dp(22), c.dp(22)).apply { rightMargin = c.dp(14) })
-            row.addView(c.label(text, 16f, T.medium(), color))
-            card.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, c.dp(54)))
-        }
-        val wrap = FrameLayout(c).apply { setPadding(c.dp(12), 0, c.dp(12), c.dp(12)); fitSystemBars() }
-        wrap.addView(card, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-        scrim.addView(wrap, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        if (Motion.entry) { card.translationY = c.dp(40).toFloat(); card.alpha = 0f; card.animate().translationY(0f).alpha(1f).setDuration(420).setInterpolator(SPRING).start() }
-        return scrim
-    }
+    // ================================================================ SETUP (light, one choice per screen)
 
-    // ================================================================ SETUP (light glass, one choice per screen)
-
-    /** Shared frame: back + progress, big title, content (fills), action at the bottom. */
     private fun setupFrame(c: Context, step: Int, total: Int, title: String, subtitle: String, content: View,
-                           primary: TextView, onBack: (() -> Unit)?, extra: View? = null): View {
+                           primary: MaterialButton, onBack: (() -> Unit)?, extra: View? = null): View {
         val (root, col, _) = c.screen(dark = false)
         val enter = mutableListOf<View>()
-        val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(42) }
-        if (onBack != null) top.addView(c.iconButton(Glyph.Kind.BACK, false, 42, onBack).apply { contentDescription = "Back" })
+        val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(48) }
+        if (onBack != null) top.addView(c.iconButton(R.drawable.ic_arrow_back, "Back") { onBack() })
         top.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
         if (total > 0) {
-            val dots = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            for (i in 1..total) dots.addView(View(c).apply { background = rounded(if (i <= step) T.ACCENT else 0x261A1A1A, 999f) },
-                LinearLayout.LayoutParams(c.dp(if (i == step) 22 else 8), c.dp(8)).apply { leftMargin = c.dp(6) })
-            top.addView(dots)
+            val bar = com.google.android.material.progressindicator.LinearProgressIndicator(c).apply {
+                max = total * 100; isIndeterminate = false; progress = step * 100; trackCornerRadius = c.dp(4); trackThickness = c.dp(6)
+            }
+            top.addView(bar, LinearLayout.LayoutParams(c.dp(96), WRAP_CONTENT))
+            top.addView(c.text("$step of $total", TA.labelSmall, TA.variant).apply { setPadding(c.dp(10), 0, 0, 0) })
         }
         col.addView(top); enter += top
-        val head = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(2), c.dp(22), c.dp(2), c.dp(18)) }
-        head.addView(c.label(title, 30f, T.bold(), tracking = -0.03f).apply { setLineSpacing(0f, 1.05f) })
-        head.addView(c.label(subtitle, 16f, T.regular(), T.SECONDARY).apply { setPadding(0, c.dp(10), 0, 0); setLineSpacing(0f, 1.35f) })
+        val head = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(2), c.dp(20), c.dp(2), c.dp(18)) }
+        head.addView(c.text(title, TA.headline).apply { typeface = android.graphics.Typeface.create(typeface, 700, false); letterSpacing = -0.02f })
+        head.addView(c.text(subtitle, TA.body, TA.variant).apply { setPadding(0, c.dp(10), 0, 0); setLineSpacing(0f, 1.2f) })
         col.addView(head); enter += head
         col.addView(content, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); enter += content
         if (extra != null) { col.addView(extra); enter += extra }
-        val lp = primary.layoutParams as LinearLayout.LayoutParams; lp.topMargin = c.dp(14)
-        col.addView(primary, lp); enter += primary
+        (primary.layoutParams as LinearLayout.LayoutParams).topMargin = c.dp(14)
+        col.addView(primary); enter += primary
         staggerIn(enter)
         return root
     }
 
-    fun welcome(c: Context, onNext: () -> Unit): View {
+    fun welcome(base: Context, onNext: () -> Unit): View {
+        val c = base.themed(false)
         val content = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        val short = c.heightDp() < 700 || c.resources.configuration.fontScale > 1.15f
-        content.addView(BoxMark(c, glow = true), LinearLayout.LayoutParams(MATCH_PARENT, c.dp(if (short) 76 else 140)))
-        content.gap(if (short) 12 else 20)
-        val list = c.glass(dark = false, padH = 18, padV = 6)
-        listOf(Glyph.Kind.CLOCK to "45 minutes, every time" to "Long enough to matter. Short enough to say yes to.",
-            Glyph.Kind.CHECK to "Only the apps you pick" to "Calls, payments, rides. Up to six. No feeds.",
-            Glyph.Kind.LOCK to "Nothing else, really" to "Home, back, notifications and restart all lead back to the timer.")
-            .forEachIndexed { i, (h, body) ->
-                if (i > 0) list.addView(c.hairline(0x141A1A1A, 46))
-                val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = if (short) Gravity.CENTER_VERTICAL else Gravity.TOP; setPadding(0, c.dp(12), 0, c.dp(12)) }
-                val ic = FrameLayout(c).apply { background = rounded(0x140066FF, 999f) }
-                ic.addView(Glyph(c, h.first, T.ACCENT, 2f), FrameLayout.LayoutParams(c.dp(18), c.dp(18), Gravity.CENTER))
-                row.addView(ic, LinearLayout.LayoutParams(c.dp(32), c.dp(32)))
-                val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), c.dp(1), 0, 0) }
-                t.addView(c.label(h.second, 16f, T.semibold()))
-                if (!short) t.addView(c.label(body, 14f, T.regular(), T.SECONDARY).apply { setPadding(0, c.dp(3), 0, 0); setLineSpacing(0f, 1.3f) })
-                row.addView(t); list.addView(row)
+        content.addView(BoxMark(c, glow = true), LinearLayout.LayoutParams(MATCH_PARENT, c.dp(if (c.short()) 76 else 140)))
+        content.gap(if (c.short()) 12 else 20)
+        val list = c.card(dark = false, padH = 18, padV = 6)
+        listOf(Triple(R.drawable.ic_schedule, "45 minutes, every time", "Long enough to matter. Short enough to say yes to."),
+            Triple(R.drawable.ic_apps, "Only the apps you pick", "Calls, payments, rides. Up to six. No feeds."),
+            Triple(R.drawable.ic_lock, "Nothing else, really", "Home, back, notifications and restart all lead back to the timer."))
+            .forEachIndexed { i, (icon, h, body) ->
+                if (i > 0) list.body.addView(c.divider(false))
+                val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, c.dp(12), 0, c.dp(12)) }
+                row.addView(ImageView(c).apply { setImageResource(icon); imageTintList = android.content.res.ColorStateList.valueOf(c.color(TA.primary)) },
+                    LinearLayout.LayoutParams(c.dp(24), c.dp(24)))
+                val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(16), 0, 0, 0) }
+                t.addView(c.text(h, TA.titleMedium))
+                if (!c.short()) t.addView(c.text(body, TA.bodyMedium, TA.variant).apply { setPadding(0, c.dp(3), 0, 0) })
+                row.addView(t); list.body.addView(row)
             }
         content.addView(list, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         return setupFrame(c, 0, 0, "Put your phone\nin a box.", "Set it up once. After that, one slide locks you in.",
-            content, c.primaryButton("Get started", onNext), null)
+            content, c.primaryButton("Get started", R.drawable.ic_arrow_forward, onNext), null)
     }
 
-    fun pickApps(c: Context, step: Int, total: Int, candidates: List<AppItem>, selected: MutableList<String>,
+    fun pickApps(base: Context, step: Int, total: Int, candidates: List<AppItem>, selected: MutableList<String>,
                  layout: Prefs.Layout, onLayout: (Prefs.Layout) -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
-        val next = c.primaryButton("Continue", onNext)
-        val count = c.tag("", T.ACCENT, 0x140066FF)
-        fun refresh() {
-            count.text = "${selected.size} of ${Prefs.MAX_APPS}"
-            next.isEnabled = selected.isNotEmpty(); next.alpha = if (selected.isEmpty()) 0.4f else 1f
-        }
+        val c = base.themed(false)
+        val next = c.primaryButton("Continue", onClick = onNext)
+        val count = c.chip("")
+        fun refresh() { count.text = "${selected.size} of ${Prefs.MAX_APPS}"; next.isEnabled = selected.isNotEmpty() }
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(8)) }
-        val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(4), 0, 0, c.dp(10)) }
-        head.addView(c.caps("Suggested", T.SECONDARY), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); head.addView(count)
+        val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(4), 0, 0, c.dp(4)) }
+        head.addView(c.text("Suggested", TA.label, TA.variant), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); head.addView(count)
         list.addView(head)
         val sug = candidates.filter { it.role.isNotEmpty() }; val rest = candidates.filter { it.role.isEmpty() }
         fun group(items: List<AppItem>) {
             if (items.isEmpty()) return
-            val card = c.glass(dark = false, padH = 14, padV = 2)
+            val card = c.card(dark = false, padH = 14, padV = 2)
             items.forEachIndexed { i, a ->
-                if (i > 0) card.addView(c.hairline(0x121A1A1A, 52))
-                val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, c.dp(9), 0, c.dp(9)) }
-                row.addView(c.appTile(a.icon, 38, false))
+                if (i > 0) card.body.addView(c.divider(false))
+                val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, c.dp(8), 0, c.dp(8)) }
+                row.addView(c.appTile(a.icon, 38, false, a.label))
                 val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), 0, c.dp(8), 0) }
-                t.addView(c.label(a.label, 16f, T.semibold()).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-                if (a.role.isNotEmpty()) t.addView(c.label(a.role, 13f, T.regular(), T.SECONDARY).apply { setPadding(0, c.dp(2), 0, 0) })
+                t.addView(c.text(a.label, TA.titleMedium).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+                if (a.role.isNotEmpty()) t.addView(c.text(a.role, TA.bodyMedium, TA.variant).apply { setPadding(0, c.dp(2), 0, 0) })
                 row.addView(t, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                val mark = CheckMark(c, a.pkg in selected)
-                row.addView(mark, LinearLayout.LayoutParams(c.dp(24), c.dp(24)))
-                row.pressable(0.99f) {
-                    if (a.pkg in selected) { selected.remove(a.pkg); mark.on = false }
-                    else if (selected.size >= Prefs.MAX_APPS) { count.shake() }
-                    else { selected.add(a.pkg); mark.on = true }
+                val box = MaterialCheckBox(c).apply { isChecked = a.pkg in selected; isClickable = false; contentDescription = a.label }
+                row.addView(box)
+                row.setOnClickListener {
+                    if (a.pkg in selected) { selected.remove(a.pkg); box.isChecked = false }
+                    else if (selected.size >= Prefs.MAX_APPS) count.shake()
+                    else { selected.add(a.pkg); box.isChecked = true }
                     refresh()
                 }
-                card.addView(row)
+                card.body.addView(row)
             }
             list.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         group(sug)
         if (rest.isNotEmpty()) {
-            list.addView(c.caps("Everything else", T.SECONDARY).apply { setPadding(c.dp(4), c.dp(22), 0, c.dp(10)) })
+            list.addView(c.text("Everything else", TA.label, TA.variant).apply { setPadding(c.dp(4), c.dp(22), 0, c.dp(10)) })
             group(rest)
         }
         refresh()
         val show = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, c.dp(10), 0, 0) }
-        show.addView(c.caps("Inside the box, show", T.SECONDARY).apply { setPadding(c.dp(4), 0, 0, c.dp(8)) })
-        show.addView(Segmented(c, Prefs.Layout.entries.map { it to it.title }, layout, onLayout))
+        show.addView(c.text("Inside the box, show", TA.label, TA.variant).apply { setPadding(c.dp(4), 0, 0, c.dp(6)) })
+        show.addView(c.segmented(Prefs.Layout.entries.map { it to it.title }, layout, onLayout), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         return setupFrame(c, step, total, "What still works?", "Pick up to ${Prefs.MAX_APPS}. Tools, not feeds. Incoming calls always ring.",
             c.scroller(list, 24), next, onBack, show)
     }
 
-    fun pickExit(c: Context, step: Int, total: Int, exit: Prefs.Exit, onPick: (Prefs.Exit) -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
-        val content = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        val marks = mutableListOf<CheckMark>(); val rings = mutableListOf<android.graphics.drawable.GradientDrawable>()
+    fun pickExit(base: Context, step: Int, total: Int, exit: Prefs.Exit, onPick: (Prefs.Exit) -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
+        val c = base.themed(false)
+        val content = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(8)) }
+        val cards = mutableListOf<MaterialCardView>()
         Prefs.Exit.entries.forEachIndexed { i, e ->
-            val frame = FrameLayout(c)
-            val card = c.glass(dark = false, padH = 18, padV = 16)
-            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
-            val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-            val titleRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            titleRow.addView(c.label(e.title, 18f, T.semibold(), tracking = -0.01f))
-            e.tag?.let { titleRow.addView(c.tag(it, if (e == Prefs.Exit.FRIEND) T.ACCENT else T.SECONDARY, if (e == Prefs.Exit.FRIEND) 0x140066FF else 0x121A1A1A),
-                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = c.dp(8) }) }
-            t.addView(titleRow)
-            t.addView(c.label(e.body, 14f, T.regular(), T.SECONDARY).apply { setPadding(0, c.dp(6), 0, 0); setLineSpacing(0f, 1.3f) })
-            row.addView(t, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            val mark = CheckMark(c, e == exit); marks += mark
-            row.addView(mark, LinearLayout.LayoutParams(c.dp(24), c.dp(24)).apply { leftMargin = c.dp(12) })
-            card.addView(row)
-            frame.addView(card, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            val ring = rounded(0, c.dp(22).toFloat(), T.ACCENT, c.dp(2)).apply { alpha = if (e == exit) 255 else 0 }
-            card.foreground = ring; rings += ring
-            frame.pressable(0.985f) {
-                marks.forEachIndexed { j, m -> m.on = j == i }
-                rings.forEachIndexed { j, r -> r.alpha = if (j == i) 255 else 0 }
-                onPick(e)
+            // Material checkable card: the check icon and the accent stroke come from the library
+            val card = c.card(dark = false, padH = 18, padV = 16).apply {
+                isCheckable = true; isChecked = e == exit
+                setStrokeColor(android.content.res.ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(c.color(TA.primary), 0x8CFFFFFF.toInt())))
+                checkedIconTint = android.content.res.ColorStateList.valueOf(c.color(TA.primary))
+                strokeWidth = c.dp(2)
             }
-            content.addView(frame, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = c.dp(12) })
+            cards += card
+            val titleRow = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            titleRow.addView(c.text(e.title, TA.title))
+            e.tag?.let { titleRow.addView(c.chip(it).apply { chipMinHeight = c.dp(26).toFloat(); textSize = 12f },
+                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { leftMargin = c.dp(10) }) }
+            card.body.addView(titleRow)
+            card.body.addView(c.text(e.body, TA.bodyMedium, TA.variant).apply { setPadding(0, c.dp(6), c.dp(28), 0); setLineSpacing(0f, 1.2f) })
+            card.setOnClickListener { cards.forEachIndexed { j, k -> k.isChecked = j == i }; onPick(e) }
+            content.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = c.dp(12) })
         }
-        content.setPadding(0, 0, 0, c.dp(8))
         return setupFrame(c, step, total, "How tight?", "Decide now, while you're calm. You can't change it during a session.",
-            c.scroller(content, 24), c.primaryButton("Continue", onNext), onBack)
+            c.scroller(content, 24), c.primaryButton("Continue", onClick = onNext), onBack)
     }
 
-    fun friendKey(c: Context, step: Int, total: Int, key: String, onShare: () -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
+    fun friendKey(base: Context, step: Int, total: Int, key: String, onShare: () -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
+        val c = base.themed(false)
         val content = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        val card = c.glass(dark = false, padH = 22, padV = 22)
-        card.addView(c.caps("Friend key", T.SECONDARY))
-        card.addView(ChromaticText(c, key.chunked(3).joinToString(" "), 52f, T.PRIMARY, dark = false, tracking = 0.02f),
-            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = c.dp(8) })
-        card.addView(c.label("Darkbox only keeps a fingerprint of this key. Once you continue, it can't be shown again.",
-            14f, T.regular(), T.SECONDARY).apply { setPadding(0, c.dp(12), 0, 0); setLineSpacing(0f, 1.3f) })
+        val card = c.card(dark = false, padH = 22, padV = 22)
+        card.body.addView(c.chip("Friend key", R.drawable.ic_key), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        card.body.addView(c.text(key.chunked(3).joinToString(" "), TA.display).apply {
+            typeface = android.graphics.Typeface.create(typeface, 700, false); letterSpacing = 0.02f; setPadding(0, c.dp(10), 0, 0)
+        })
+        card.body.addView(c.text("Darkbox only keeps a fingerprint of this key. Once you continue, it can't be shown again.", TA.bodyMedium, TA.variant)
+            .apply { setPadding(0, c.dp(12), 0, 0); setLineSpacing(0f, 1.2f) })
+        card.body.addView(c.tonalButton("Send it to a friend", R.drawable.ic_arrow_forward, onShare),
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = c.dp(14) })
         content.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        content.gap(14)
-        val share = FrameLayout(c)
-        share.addView(c.pillButton(Glyph.Kind.ARROW, "Send it to a friend", false, onClick = onShare), FrameLayout.LayoutParams(WRAP_CONTENT, c.dp(48), Gravity.CENTER_HORIZONTAL))
-        content.addView(share, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        content.gap(14)
-        content.addView(c.label("Need out mid-session? Call them. They read you the key, you type it in. Three wrong tries lock the keypad for 5 minutes.",
-            14f, T.regular(), T.MUTED).apply { setLineSpacing(0f, 1.3f); setPadding(c.dp(4), 0, c.dp(4), 0) })
+        content.addView(c.text("Need out mid-session? Call them. They read you the key, you type it in. Three wrong tries lock the keypad for 5 minutes.",
+            TA.bodyMedium, TA.variant).apply { setPadding(c.dp(4), c.dp(16), c.dp(4), 0); setLineSpacing(0f, 1.2f) })
         return setupFrame(c, step, total, "Give this to\nsomeone you trust.", "A friend, a partner, a parent. Not a note on your own phone.",
-            content, c.primaryButton("I've shared it", onNext), onBack)
+            content, c.primaryButton("I've shared it", onClick = onNext), onBack)
     }
 
-    // ================================================================ SESSION (dark glass)
+    // ================================================================ SESSION (dark)
     interface SessionActions {
         fun openApp(pkg: String)
         fun useKey() {}
@@ -310,96 +281,97 @@ object Screens {
     /** The bottom line of the box: the only way out, if you chose one. */
     class ExitBar(c: Context, private val a: SessionActions) : FrameLayout(c) {
         private var shown: Class<*>? = null
-        private var waitText: TextView? = null
+        private var wait: com.google.android.material.chip.Chip? = null
         fun set(s: ExitState) {
-            if (s is ExitState.CoolWait && shown == ExitState.CoolWait::class.java) { waitText?.text = "Exit opens in ${clock(s.ms)}"; return }
+            if (s is ExitState.CoolWait && shown == ExitState.CoolWait::class.java) { wait?.text = "Exit opens in ${clock(s.ms)}"; return }
             if (shown == s.javaClass) return
-            shown = s.javaClass; removeAllViews(); waitText = null
+            shown = s.javaClass; removeAllViews(); wait = null
             val c = context
             val center = LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
+            fun row(vararg v: View) = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; v.forEach { addView(it) } }
             when (s) {
-                ExitState.None -> addView(LinearLayout(c).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    addView(Glyph(c, Glyph.Kind.LOCK, T.ON_DARK3, 1.8f), LinearLayout.LayoutParams(c.dp(16), c.dp(16)).apply { rightMargin = c.dp(6) })
-                    addView(c.label("No way out. Home, back and restart lead here.", 12f, T.medium(), T.ON_DARK3))
-                }, center)
-                ExitState.Friend -> addView(c.pillButton(Glyph.Kind.KEY, "Use friend key", true) { a.useKey() }, center)
-                ExitState.CoolIdle -> addView(c.pillButton(Glyph.Kind.CLOCK, "Start 10-min cool-down", true) { a.requestExit() }, center)
-                is ExitState.CoolWait -> addView(LinearLayout(c).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    addView(c.pillButton(Glyph.Kind.CLOCK, "", true) {}.also { p ->
-                        p.isClickable = false; val t = p.getChildAt(1) as TextView; t.text = "Exit opens in ${clock(s.ms)}"; waitText = t
-                    })
-                    addView(c.label("Stay in", 15f, T.semibold(), T.ON_DARK2).apply { setPadding(c.dp(18), c.dp(12), c.dp(8), c.dp(12)); pressable { a.cancelExit() } })
-                }, center)
-                ExitState.CoolOpen -> addView(LinearLayout(c).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    addView(c.pillButton(Glyph.Kind.ARROW, "Leave now", true, solid = true) { a.leaveNow() })
-                    addView(c.label("Stay in", 15f, T.semibold(), T.ON_DARK2).apply { setPadding(c.dp(18), c.dp(12), c.dp(8), c.dp(12)); pressable { a.cancelExit() } })
-                }, center)
+                ExitState.None -> addView(c.chip("No way out. Home, back and restart lead here.", R.drawable.ic_lock), center)
+                ExitState.Friend -> addView(c.tonalButton("Use friend key", R.drawable.ic_key) { a.useKey() }, center)
+                ExitState.CoolIdle -> addView(c.tonalButton("Start 10-min cool-down", R.drawable.ic_schedule) { a.requestExit() }, center)
+                is ExitState.CoolWait -> addView(row(c.chip("Exit opens in ${clock(s.ms)}", R.drawable.ic_schedule).also { wait = it },
+                    c.textButton("Stay in") { a.cancelExit() }), center)
+                ExitState.CoolOpen -> addView(row(c.primaryButton("Leave now", R.drawable.ic_logout) { a.leaveNow() }.apply { layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT) },
+                    c.textButton("Stay in") { a.cancelExit() }), center)
             }
         }
     }
 
-    class SessionHandle(val dial: CooldownDial, private val quote: TextView, val background: LiquidBackground, val exit: ExitBar) {
+    class SessionHandle(private val ring: CircularProgressIndicator, private val digits: TextView, private val quote: TextView,
+                        val background: LiquidBackground, val exit: ExitBar) {
         private var last = -1
         fun update(leftMs: Long) {
-            dial.set(1f - leftMs.toFloat() / Session.LENGTH_MS, leftMs)
+            ring.setProgressCompat(((1f - leftMs.toFloat() / Session.LENGTH_MS) * 1000).toInt(), false)
+            digits.text = clock(leftMs)
             val i = (leftMs / 20_000).toInt() % QUOTES.size
             if (i != last) {
                 val first = last == -1; last = i
-                if (first) { quote.text = QUOTES[i]; return }
-                quote.animate().alpha(0f).translationY(-8f).setDuration(300).withEndAction {
-                    quote.text = QUOTES[i]; quote.translationY = 8f
-                    quote.animate().alpha(1f).translationY(0f).setDuration(480).setInterpolator(SPRING).start()
-                }.start()
+                quote.text = QUOTES[i]
+                if (!first && Motion.entry) com.daimajia.androidanimations.library.YoYo.with(com.daimajia.androidanimations.library.Techniques.FadeIn).duration(600).playOn(quote)
             }
         }
     }
 
-    fun session(c: Context, apps: List<AppItem>, layout: Prefs.Layout, backAt: String, exit: ExitState, a: SessionActions): Pair<FrameLayout, SessionHandle> {
+    fun session(base: Context, apps: List<AppItem>, layout: Prefs.Layout, backAt: String, exit: ExitState, a: SessionActions): Pair<FrameLayout, SessionHandle> {
+        val c = base.themed(true)
         val (root, col, bg) = c.screen(dark = true)
         val enter = mutableListOf<View>()
 
         val top = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(c.liveChip("Locked in", dark = true), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        top.addView(c.liveChip("Locked in", dark = true))
         top.addView(View(c), LinearLayout.LayoutParams(0, 1, 1f))
-        top.addView(c.label("back at $backAt", 13f, T.medium(), T.ON_DARK3))
+        top.addView(c.text("back at $backAt", TA.label, TA.variant))
         col.addView(top); enter += top
 
+        // countdown: Material circular progress indicator around the time
         val dm = c.resources.displayMetrics
-        val dialPx = minOf((dm.widthPixels * 0.68f).toInt(), (dm.heightPixels * 0.30f).toInt())
-        val dial = CooldownDial(c)
-        col.addView(dial, LinearLayout.LayoutParams(MATCH_PARENT, dialPx).apply { topMargin = c.dp(14) }); enter += dial
-        val quote = c.label(QUOTES[0], 16f, T.medium(), T.ON_DARK2).apply { gravity = Gravity.CENTER; setPadding(c.dp(12), c.dp(14), c.dp(12), c.dp(4)) }
+        val dialPx = minOf((dm.widthPixels * 0.66f).toInt(), (dm.heightPixels * 0.30f).toInt())
+        val dial = FrameLayout(c)
+        val ring = CircularProgressIndicator(c).apply {
+            isIndeterminate = false; max = 1000; indicatorSize = dialPx; trackThickness = c.dp(8); trackCornerRadius = c.dp(4)
+            setIndicatorColor(0xFF8AB4FF.toInt()); trackColor = 0x1FFFFFFF
+        }
+        dial.addView(ring, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
+        val center = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        val digits = c.text("45:00", TA.display).apply {
+            textSize = (dialPx / dm.density) * 0.24f; typeface = android.graphics.Typeface.create(typeface, 700, false); letterSpacing = -0.03f
+            fontFeatureSettings = "tnum"
+        }
+        center.addView(digits)
+        center.addView(c.text("LEFT", TA.labelSmall, TA.variant).apply { letterSpacing = 0.2f; setPadding(0, c.dp(4), 0, 0) })
+        dial.addView(center, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER))
+        col.addView(dial, LinearLayout.LayoutParams(MATCH_PARENT, dialPx).apply { topMargin = c.dp(16) }); enter += dial
+        val quote = c.text(QUOTES[0], TA.titleMedium, TA.variant).apply { gravity = Gravity.CENTER; setPadding(c.dp(12), c.dp(16), c.dp(12), c.dp(4)) }
         col.addView(quote, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)); enter += quote
 
         val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
-        list.addView(c.caps("In the box", T.ON_DARK3).apply { setPadding(c.dp(4), c.dp(12), 0, c.dp(12)) })
+        list.addView(c.text("In the box", TA.label, TA.variant).apply { setPadding(c.dp(4), c.dp(12), 0, c.dp(12)) })
         when (layout) {
             Prefs.Layout.BOTH -> list.addView(stage(c, apps, 3, 64, true, a))
             Prefs.Layout.ICONS -> list.addView(stage(c, apps, 4, 64, false, a))
             Prefs.Layout.NAMES -> apps.forEachIndexed { i, app ->
-                val row = LinearLayout(c).apply {
-                    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                    background = GlassDrawable(c, true, 18f); glassShadow(6f); setPadding(c.dp(20), 0, c.dp(18), 0)
-                    pressable(0.985f) { a.openApp(app.pkg) }
-                }
-                row.addView(c.label(app.label, 18f, T.semibold(), T.ON_DARK), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                row.addView(c.label(app.role, 13f, T.medium(), T.ON_DARK3))
-                list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, c.dp(56)).apply { if (i > 0) topMargin = c.dp(8) })
+                val row = c.card(dark = true, padH = 20, padV = 0)
+                val inner = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; minimumHeight = c.dp(56) }
+                inner.addView(c.text(app.label, TA.titleMedium), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+                inner.addView(c.text(app.role, TA.labelSmall, TA.variant))
+                row.body.addView(inner)
+                row.elastic { a.openApp(app.pkg) }
+                list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { if (i > 0) topMargin = c.dp(8) })
             }
         }
         val sc = c.bottomScroll(list)
         col.addView(sc, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f)); enter += sc
 
-        val bar = ExitBar(c, a).apply { set(exit); minimumHeight = c.dp(48) }
-        col.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.dp(12) }); enter += bar
+        val bar = ExitBar(c, a).apply { set(exit); minimumHeight = c.dp(52) }
+        col.addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.dp(10) }); enter += bar
         staggerIn(enter)
-        return root to SessionHandle(dial, quote, bg, bar)
+        return root to SessionHandle(ring, digits, quote, bg, bar)
     }
 
-    /** Glass app tiles, named or not. Always fits `cols` per row. */
     private fun stage(c: Context, apps: List<AppItem>, cols: Int, maxDp: Int, named: Boolean, a: SessionActions): View {
         val grid = GridLayout(c).apply { columnCount = cols }
         val avail = c.resources.displayMetrics.widthPixels - c.dp(40)
@@ -407,74 +379,62 @@ object Screens {
         val size = minOf(c.dp(maxDp), cell - c.dp(22))
         val sizeDp = (size / c.resources.displayMetrics.density).toInt()
         for (app in apps) {
-            val tile = LinearLayout(c).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                setPadding(0, c.dp(8), 0, c.dp(10)); contentDescription = app.label
-            }
-            tile.addView(c.appTile(app.icon, sizeDp, true))
-            if (named) tile.addView(c.label(app.label, 13f, T.medium(), T.ON_DARK2).apply {
-                maxLines = 1; gravity = Gravity.CENTER; setPadding(c.dp(4), c.dp(8), c.dp(4), 0)
-                ellipsize = android.text.TextUtils.TruncateAt.END
+            val tile = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, c.dp(8), 0, c.dp(10)) }
+            tile.addView(c.appTile(app.icon, sizeDp, true, app.label) { a.openApp(app.pkg) })
+            if (named) tile.addView(c.text(app.label, TA.labelSmall, TA.variant).apply {
+                maxLines = 1; gravity = Gravity.CENTER; setPadding(c.dp(4), c.dp(8), c.dp(4), 0); ellipsize = android.text.TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            tile.pressable(0.94f) { a.openApp(app.pkg) }
             grid.addView(tile, GridLayout.LayoutParams().apply { width = cell })
         }
         return FrameLayout(c).apply { addView(grid, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL)) }
     }
 
     /**
-     * Friend-key keypad, drawn by the app (no system keyboard inside the box).
+     * Friend-key keypad: Material buttons in a grid, shown in a Material bottom sheet by the activity.
      * `check` gets the 6 digits and returns null when right, or the message to show.
-     * `locked` returns a message while the keypad is locked out, else null.
      */
-    class Keypad(c: Context, private val locked: () -> String?, private val check: (String) -> String?, private val onClose: () -> Unit) : FrameLayout(c) {
+    class Keypad(base: Context, private val locked: () -> String?, private val check: (String) -> String?, private val onClose: () -> Unit) : LinearLayout(base.themed(true)) {
         private val digits = StringBuilder()
-        private val dots = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        private val msg = c.label("", 14f, T.medium(), T.ON_DARK2).apply { gravity = Gravity.CENTER; setLineSpacing(0f, 1.25f) }
-        private val keys = mutableListOf<View>()
+        private val dots = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        private val msg = context.text("", TA.bodyMedium, TA.variant).apply { gravity = Gravity.CENTER }
+        private val keys = mutableListOf<MaterialButton>()
         init {
-            setBackgroundColor(0xB3111114.toInt()); isClickable = true
-            val card = c.glass(dark = true, padH = 22, padV = 22, radius = 30f)
-            val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            head.addView(c.label("Friend key", 22f, T.bold(), T.ON_DARK, -0.02f), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            head.addView(c.iconButton(Glyph.Kind.CLOSE, true, 38) { onClose() }.apply { contentDescription = "Close" })
-            card.addView(head)
-            card.addView(msg, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.dp(10) })
-            card.addView(dots, LinearLayout.LayoutParams(MATCH_PARENT, c.dp(20)).apply { topMargin = c.dp(20); bottomMargin = c.dp(20) })
+            val c = context
+            orientation = VERTICAL; setPadding(c.dp(22), c.dp(8), c.dp(22), c.dp(22))
+            setBackgroundColor(0xFF1A1A20.toInt())
+            val head = LinearLayout(c).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(c.text("Friend key", TA.headlineSmall), LayoutParams(0, WRAP_CONTENT, 1f))
+            head.addView(c.iconButton(R.drawable.ic_close, "Close") { onClose() })
+            addView(head)
+            addView(msg, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.dp(6) })
+            addView(dots, LayoutParams(MATCH_PARENT, c.dp(20)).apply { topMargin = c.dp(20); bottomMargin = c.dp(20) })
             val grid = GridLayout(c).apply { columnCount = 3 }
-            val labels = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del")
-            val kw = (resources.displayMetrics.widthPixels - c.dp(24 + 44)) / 3
-            for (l in labels) {
-                val cell = FrameLayout(c).apply { setPadding(c.dp(5), c.dp(5), c.dp(5), c.dp(5)) }
+            val kw = (resources.displayMetrics.widthPixels - c.dp(44)) / 3
+            for (l in listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del")) {
+                val cell = FrameLayout(c).apply { setPadding(c.dp(5), c.dp(2), c.dp(5), c.dp(2)) }
                 if (l.isNotEmpty()) {
-                    val key = FrameLayout(c).apply {
-                        if (l != "del") background = GlassDrawable(c, true, 999f)
-                        contentDescription = if (l == "del") "Delete" else l
-                        pressable(0.92f) { press(l) }
-                    }
-                    if (l == "del") key.addView(Glyph(c, Glyph.Kind.DEL, T.ON_DARK2, 1.8f), LayoutParams(c.dp(26), c.dp(26), Gravity.CENTER))
-                    else key.addView(c.label(l, 26f, T.medium(), T.ON_DARK).apply { gravity = Gravity.CENTER }, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                    val key = if (l == "del") c.iconButton(R.drawable.ic_backspace, "Delete") { press(l) }.apply { minimumHeight = c.dp(60) }
+                    else MaterialButton(c, null, R.attr.dbKeyButton).apply { text = l; setOnClickListener { press(l) } }
                     keys += key
-                    cell.addView(key, LayoutParams(MATCH_PARENT, c.dp(58)))
+                    cell.addView(key, FrameLayout.LayoutParams(MATCH_PARENT, c.dp(64)))
                 }
                 grid.addView(cell, GridLayout.LayoutParams().apply { width = kw })
             }
-            card.addView(FrameLayout(c).apply { addView(grid, LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL)) })
-            val wrap = FrameLayout(c).apply { setPadding(c.dp(12), 0, c.dp(12), c.dp(12)); fitSystemBars() }
-            wrap.addView(card, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
-            addView(wrap, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(grid, LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.CENTER_HORIZONTAL })
             refresh(null)
-            if (Motion.entry) { card.translationY = c.dp(60).toFloat(); card.alpha = 0f; card.animate().translationY(0f).alpha(1f).setDuration(480).setInterpolator(SPRING).start() }
         }
         private fun refresh(error: String?) {
             val lock = locked()
             msg.text = lock ?: error ?: "Call your friend. They read you the 6 digits."
-            msg.setTextColor(if (lock != null || error != null) 0xFFFF8A80.toInt() else T.ON_DARK2)
-            keys.forEach { it.isEnabled = lock == null; it.alpha = if (lock == null) 1f else 0.35f }
+            msg.setTextColor(if (lock != null || error != null) 0xFFFF8A80.toInt() else context.color(TA.variant))
+            keys.forEach { it.isEnabled = lock == null }
             dots.removeAllViews()
             for (i in 0 until 6) dots.addView(View(context).apply {
-                background = if (i < digits.length) oval(T.ON_DARK) else rounded(0, 999f, T.ON_DARK3, context.dp(1.5))
-            }, LinearLayout.LayoutParams(context.dp(14), context.dp(14)).apply { leftMargin = context.dp(7); rightMargin = context.dp(7) })
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    if (i < digits.length) setColor(0xFFF5F5F7.toInt()) else setStroke(context.dp(1.5), 0x73F5F5F7)
+                }
+            }, LayoutParams(context.dp(14), context.dp(14)).apply { leftMargin = context.dp(7); rightMargin = context.dp(7) })
         }
         fun tick() { if (digits.isEmpty()) refresh(null) }
         private fun press(l: String) {
@@ -484,40 +444,52 @@ object Screens {
             digits.append(l); refresh(null)
             if (digits.length == 6) {
                 val res = check(digits.toString())
-                if (res != null) { digits.setLength(0); dots.shake(); refresh(res) }
+                if (res != null) { digits.setLength(0); refresh(res); dots.shake() }
             }
         }
     }
 
-    // ================================================================ DONE (light glass)
-    fun done(c: Context, early: Boolean, spentMs: Long, sessions: Int, totalMs: Long, onAgain: () -> Unit, onClose: () -> Unit): View {
+    // ================================================================ DONE (light)
+    fun done(base: Context, early: Boolean, spentMs: Long, sessions: Int, totalMs: Long, onAgain: () -> Unit, onClose: () -> Unit): View {
+        val c = base.themed(false)
         val (root, col, _) = c.screen(dark = false)
         val enter = mutableListOf<View>()
         col.grow()
-        val card = c.glass(dark = false, padH = 24, padV = 26)
-        val badge = FrameLayout(c).apply { background = rounded(if (early) T.SECONDARY else T.ACCENT, 999f) }
-        badge.addView(Glyph(c, if (early) Glyph.Kind.CLOCK else Glyph.Kind.CHECK, T.NEUTRAL, 3f), FrameLayout.LayoutParams(c.dp(30), c.dp(30), Gravity.CENTER))
-        card.addView(badge, LinearLayout.LayoutParams(c.dp(56), c.dp(56)))
-        card.addView(ChromaticText(c, if (early) "Out early." else "Done.", 52f, T.PRIMARY, dark = false), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = c.dp(18) })
-        card.addView(c.label(if (early) "You stayed ${duration(spentMs)}. That still counts for something." else "45 minutes, all yours.",
-            18f, T.medium(), T.SECONDARY).apply { setPadding(0, c.dp(4), 0, 0); setLineSpacing(0f, 1.3f) })
-        card.addView(c.hairline(0x141A1A1A).apply { (layoutParams as LinearLayout.LayoutParams).setMargins(0, c.dp(22), 0, c.dp(18)) })
+        val card = c.card(dark = false, padH = 24, padV = 26)
+        card.body.addView(c.chip(if (early) "Ended early" else "Session complete", if (early) R.drawable.ic_schedule else R.drawable.ic_check), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+        card.body.addView(c.text(if (early) "Out early." else "Done.", TA.display).apply {
+            typeface = android.graphics.Typeface.create(typeface, 700, false); setPadding(0, c.dp(14), 0, 0)
+        })
+        card.body.addView(c.text(if (early) "You stayed ${duration(spentMs)}. That still counts for something." else "45 minutes, all yours.", TA.title, TA.variant)
+            .apply { setPadding(0, c.dp(6), 0, 0) })
+        card.body.addView(c.divider(false), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(0, c.dp(22), 0, c.dp(18)) })
         val stats = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL }
         fun stat(value: String, label: String) = LinearLayout(c).apply {
             orientation = LinearLayout.VERTICAL
-            addView(c.label(value, 26f, T.bold(), tracking = -0.02f))
-            addView(c.caps(label, T.SECONDARY).apply { setPadding(0, c.dp(6), 0, 0) })
+            addView(c.text(value, TA.headline).apply { typeface = android.graphics.Typeface.create(typeface, 700, false) })
+            addView(c.text(label, TA.labelSmall, TA.variant).apply { setPadding(0, c.dp(4), 0, 0) })
         }
         stats.addView(stat("$sessions", "Full sessions"), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         stats.addView(stat(duration(totalMs), "In the box"), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        card.addView(stats)
+        card.body.addView(stats)
         col.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT)); enter += card
         col.grow()
-        val again = c.primaryButton("Another 45", onAgain)
+        val again = c.primaryButton("Another 45", onClick = onAgain)
         col.addView(again); enter += again
-        val back = c.ghostButton("Back to phone", false) { onClose() }
-        col.addView(back, LinearLayout.LayoutParams(MATCH_PARENT, c.dp(52)).apply { topMargin = c.dp(10) }); enter += back
+        val back = c.outlinedButton("Back to phone") { onClose() }
+        col.addView(back, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.dp(8) }); enter += back
         staggerIn(enter)
+
+        // Konfetti for a full session
+        if (!early) {
+            val konfetti = KonfettiView(c)
+            root.addView(konfetti, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            if (Motion.entry) konfetti.post {
+                konfetti.start(Party(speed = 0f, maxSpeed = 30f, damping = 0.9f, spread = 360,
+                    colors = listOf(0x0066FF, 0x8A5CFF, 0xFF5FA2, 0xFFB86B, 0x4FE3D0),
+                    emitter = Emitter(duration = 120, TimeUnit.MILLISECONDS).max(120), position = Position.Relative(0.5, 0.32)))
+            }
+        }
         return root
     }
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+### Changed
+- Every control now comes from a library: Material Components 3, PowerMenu, Facebook Shimmer, AndroidViewAnimations,
+  Elastic Views, Android Ripple Background and Konfetti. Icons are Material Symbols.
+- Countdown is a Material circular progress ring; the friend-key keypad opens in a Material bottom sheet.
+- Settings open as a PowerMenu; removing device owner asks in a Material dialog.
+- Full sessions end with confetti.
+
+### Removed
+- Hand-drawn glass panels, icons, chromatic text and the custom countdown dial.
+
 ## 0.4.0
 
 ### Added

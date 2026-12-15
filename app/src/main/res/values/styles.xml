@@ -1,14 +1,79 @@
 <resources>
-    <style name="Theme.Basic" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
-        <item name="android:colorBackground">@android:color/black</item>
-        <item name="android:colorAccent">#F2EFE9</item>
-        <item name="android:colorControlActivated">#F2EFE9</item>
-        <item name="android:statusBarColor">@android:color/black</item>
-        <item name="android:navigationBarColor">@android:color/black</item>
-        <item name="android:windowLightStatusBar">false</item>
+    <!-- Light world: setup, home, done -->
+    <style name="Theme.Darkbox" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#0066FF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#DCE6FF</item>
+        <item name="colorOnPrimaryContainer">#001A43</item>
+        <item name="colorSecondaryContainer">#E6E8F0</item>
+        <item name="colorOnSecondaryContainer">#1A1A1A</item>
+        <item name="colorSurface">#F3F4F7</item>
+        <item name="colorOnSurface">#1A1A1A</item>
+        <item name="colorOnSurfaceVariant">#4A4A4A</item>
+        <item name="colorOutline">#8A8A8E</item>
+        <item name="colorOutlineVariant">#D5D7DE</item>
+        <item name="colorError">#D93025</item>
+        <item name="android:windowBackground">@color/light_base</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@style/FadeAnim</item>
+        <item name="shapeAppearanceCornerMedium">@style/Shape.Darkbox.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/Shape.Darkbox.Large</item>
+        <item name="materialButtonStyle">@style/Widget.Darkbox.Button</item>
+        <item name="dbTonalButton">@style/Widget.Darkbox.Button.Tonal</item>
+        <item name="dbOutlinedButton">@style/Widget.Darkbox.Button.Outlined</item>
+        <item name="dbTextButton">@style/Widget.Material3.Button.TextButton</item>
+        <item name="dbIconButton">@style/Widget.Material3.Button.IconButton.Filled.Tonal</item>
+        <item name="dbKeyButton">@style/Widget.Darkbox.Button.Key</item>
     </style>
+
+    <!-- Dark world: inside the box -->
+    <style name="Theme.Darkbox.Dark" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#8AB4FF</item>
+        <item name="colorOnPrimary">#00214F</item>
+        <item name="colorSecondaryContainer">#2A2C36</item>
+        <item name="colorOnSecondaryContainer">#F5F5F7</item>
+        <item name="colorSurface">#111114</item>
+        <item name="colorOnSurface">#F5F5F7</item>
+        <item name="colorOnSurfaceVariant">#B3B3BA</item>
+        <item name="colorOutline">#6E6E76</item>
+        <item name="colorOutlineVariant">#33343C</item>
+        <item name="android:windowBackground">@color/dark_base</item>
+        <item name="shapeAppearanceCornerMedium">@style/Shape.Darkbox.Medium</item>
+        <item name="shapeAppearanceCornerLarge">@style/Shape.Darkbox.Large</item>
+        <item name="materialButtonStyle">@style/Widget.Darkbox.Button</item>
+        <item name="dbTonalButton">@style/Widget.Darkbox.Button.Tonal</item>
+        <item name="dbOutlinedButton">@style/Widget.Darkbox.Button.Outlined</item>
+        <item name="dbTextButton">@style/Widget.Material3.Button.TextButton</item>
+        <item name="dbIconButton">@style/Widget.Material3.Button.IconButton.Filled.Tonal</item>
+        <item name="dbKeyButton">@style/Widget.Darkbox.Button.Key</item>
+    </style>
+
+    <style name="Shape.Darkbox.Medium" parent=""><item name="cornerFamily">rounded</item><item name="cornerSize">14dp</item></style>
+    <style name="Shape.Darkbox.Large" parent=""><item name="cornerFamily">rounded</item><item name="cornerSize">22dp</item></style>
+
+    <style name="Widget.Darkbox.Button" parent="Widget.Material3.Button">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="shapeAppearance">@style/Shape.Darkbox.Medium</item>
+    </style>
+    <style name="Widget.Darkbox.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+    </style>
+    <style name="Widget.Darkbox.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+        <item name="shapeAppearance">@style/Shape.Darkbox.Medium</item>
+    </style>
+    <style name="Widget.Darkbox.Button.Key" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:minHeight">60dp</item>
+        <item name="android:textSize">26sp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
+    </style>
+
     <style name="FadeAnim" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>
         <item name="android:activityOpenExitAnimation">@android:anim/fade_out</item>

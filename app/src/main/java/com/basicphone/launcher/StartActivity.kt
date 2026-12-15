@@ -1,10 +1,12 @@
 package com.basicphone.launcher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.content.Intent
 import android.os.Bundle
-import android.widget.FrameLayout
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.skydoves.powermenu.MenuAnimation
+import com.skydoves.powermenu.PowerMenu
+import com.skydoves.powermenu.PowerMenuItem
 
 /**
  * Between sessions your phone is normal. This is Darkbox's own screen:
@@ -18,7 +20,7 @@ class StartActivity : Activity() {
     private var draftExit = Prefs.Exit.FRIEND
     private var draftLayout = Prefs.Layout.BOTH
     private var draftKey: String? = null
-    private var root: FrameLayout? = null
+    private var menu: PowerMenu? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,12 +60,11 @@ class StartActivity : Activity() {
             Step.KEY -> setContentView(Screens.friendKey(this, n, total, draftKey ?: Prefs.newKey().also { draftKey = it },
                 onShare = { shareKey() }, onBack = back, onNext = { finishSetup() }))
             null -> {
-                val r = Screens.home(this, Screens.HomeModel(Lockdown.isOwner(this), Apps.items(this), Prefs.exit(this),
+                setContentView(Screens.home(this, Screens.HomeModel(Lockdown.isOwner(this), Apps.items(this), Prefs.exit(this),
                     Session.count(this), Session.totalMs(this)),
                     onStart = { SessionActivity.beginSession(this); finish() },
                     onApps = { loadDraft(); go(Step.APPS) },
-                    onMenu = { menu() })
-                root = r; setContentView(r)
+                    onMenu = { showMenu(it) }))
             }
         }
     }
@@ -81,29 +82,34 @@ class StartActivity : Activity() {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Send key"))
     }
 
-    private fun menu() {
-        val r = root ?: return
-        var sheet: android.view.View? = null
-        val close = { sheet?.let { r.removeView(it) }; Unit }
-        val rows = mutableListOf<Triple<Glyph.Kind, String, () -> Unit>>(
-            Triple(Glyph.Kind.CHECK, "Change apps") { close(); loadDraft(); go(Step.APPS) },
-            Triple(Glyph.Kind.LOCK, "Change how tight") { close(); loadDraft(); go(Step.EXIT) },
-        )
-        if (Lockdown.isOwner(this)) rows += Triple(Glyph.Kind.CLOSE, "Remove device owner") { close(); confirmRemove() }
-        sheet = Screens.sheet(this, "Settings", rows, close, danger = if (Lockdown.isOwner(this)) 2 else -1)
-        r.addView(sheet)
+    /** Settings: a PowerMenu dropping from the settings button. */
+    private fun showMenu(anchor: android.view.View) {
+        val owner = Lockdown.isOwner(this)
+        val items = mutableListOf(PowerMenuItem("Change apps", false, R.drawable.ic_apps), PowerMenuItem("Change how tight", false, R.drawable.ic_shield))
+        if (owner) items += PowerMenuItem("Remove device owner", false, R.drawable.ic_logout)
+        val m = PowerMenu.Builder(this).addItemList(items)
+            .setAnimation(MenuAnimation.SHOWUP_TOP_RIGHT).setMenuRadius(dp(18).toFloat()).setMenuShadow(dp(8).toFloat())
+            .setTextColor(T.PRIMARY).setTextSize(16).setIconColor(T.SECONDARY).setIconSize(22).setIconPadding(14)
+            .setPadding(dp(8)).setWidth(dp(250)).setMenuColor(0xFFFFFFFF.toInt()).setSelectedEffect(false)
+            .setShowBackground(true).setBackgroundAlpha(0.15f)
+            .setOnMenuItemClickListener { pos, _ ->
+                menu?.dismiss()
+                when (pos) { 0 -> { loadDraft(); go(Step.APPS) }; 1 -> { loadDraft(); go(Step.EXIT) }; else -> confirmRemove() }
+            }.build()
+        menu = m; m.showAsDropDown(anchor, -dp(208), dp(4))
     }
 
-    @Deprecated("Back closes setup or the sheet")
+    override fun onPause() { menu?.dismiss(); super.onPause() }
+
+    @Deprecated("Back closes setup")
     override fun onBackPressed() {
-        val r = root
-        if (step == null && r != null && r.childCount > 2) { r.removeViewAt(r.childCount - 1); return }
+        if (menu?.isShowing == true) { menu?.dismiss(); return }
         if (step != null && Prefs.setupDone(this)) { go(null); return }
         @Suppress("DEPRECATION") super.onBackPressed()
     }
 
     private fun confirmRemove() {
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+        MaterialAlertDialogBuilder(this)
             .setTitle("Remove device owner?")
             .setMessage("Darkbox will no longer be able to lock the phone, and you can uninstall it. Setting it up again needs adb.")
             .setPositiveButton("Remove") { _, _ -> Lockdown.removeCompletely(this); render() }

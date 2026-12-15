@@ -7,7 +7,8 @@ Thanks for helping. Darkbox is small on purpose, so a short read of this guide s
 1. **Tight by default.** Every feature is checked against "could this become a way out of the box?"
    New escape hatches need a strong reason and must be opt-in during setup, never changeable mid-session.
 2. **No network, no accounts, no tracking.** Darkbox has no internet permission and should keep it that way.
-3. **No runtime dependencies.** The UI is plain Android Views in Kotlin. Test-only libraries are fine.
+3. **Use library components, don't hand-build widgets.** Pick from Material Components or a maintained library in
+   [awesome-android-ui](https://github.com/wasabeef/awesome-android-ui) that is published to Maven Central.
 
 ## Development
 

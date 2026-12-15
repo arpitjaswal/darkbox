@@ -1,0 +1,8 @@
+<resources>
+    <!-- Theme hooks so code can create Material buttons in each style -->
+    <attr name="dbTonalButton" format="reference"/>
+    <attr name="dbOutlinedButton" format="reference"/>
+    <attr name="dbTextButton" format="reference"/>
+    <attr name="dbIconButton" format="reference"/>
+    <attr name="dbKeyButton" format="reference"/>
+</resources>

@@ -10,8 +10,8 @@ android {
         applicationId = "com.basicphone.launcher"
         minSdk = 28
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
     buildTypes {
         release {
@@ -25,5 +25,14 @@ android {
 }
 
 dependencies {
+    // UI components, all from wasabeef/awesome-android-ui (Material Components is the base they build on)
+    implementation("com.google.android.material:material:1.12.0")          // buttons, cards, toggles, slider, sheets, dialogs
+    implementation("com.facebook.shimmer:shimmer:0.5.0")                   // Shimmer for Android
+    implementation("com.daimajia.androidanimations:library:2.4@aar")       // AndroidViewAnimations (entry, shake)
+    implementation("com.daimajia.easing:library:2.4@aar")
+    implementation("com.github.skydoves:powermenu:2.2.4")                  // PowerMenu (settings menu)
+    implementation("com.github.skydoves:elasticviews:2.1.0")               // Elastic Views (press feedback)
+    implementation("nl.dionsegijn:konfetti-xml:2.0.4")                     // Konfetti (session done)
+    implementation("com.skyfishjy.ripplebackground:library:1.0.1@aar")     // Android Ripple Background (live pulse)
     testImplementation("junit:junit:4.13.2")
 }

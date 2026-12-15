@@ -20,6 +20,7 @@ class SessionActivity : Activity(), Screens.SessionActions {
     private var showingDone = false
     private var root: android.widget.FrameLayout? = null
     private var keypad: Screens.Keypad? = null
+    private var sheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -61,12 +62,13 @@ class SessionActivity : Activity(), Screens.SessionActions {
     }
 
     override fun onPause() { super.onPause(); handler.removeCallbacks(tick) }
+    override fun onDestroy() { closeKeypad(); super.onDestroy() }
 
     private fun inLockTask() =
         getSystemService(ActivityManager::class.java).lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
 
     private fun showDone() {
-        handler.removeCallbacks(tick); handle = null; keypad = null; showingDone = true
+        handler.removeCallbacks(tick); handle = null; closeKeypad(); showingDone = true
         if (inLockTask()) try { stopLockTask() } catch (_: Exception) {}
         hallway(light = true)
         setContentView(Screens.done(this, Session.lastWasEarly(this), Session.lastSpent(this), Session.count(this), Session.totalMs(this),
@@ -92,7 +94,6 @@ class SessionActivity : Activity(), Screens.SessionActions {
     }
 
     override fun useKey() {
-        val r = root ?: return
         if (keypad != null || Prefs.exit(this) != Prefs.Exit.FRIEND) return
         val k = Screens.Keypad(this,
             locked = { Session.keyLockedFor(this).takeIf { it > 0 }?.let { "Too many wrong tries. Try again in ${Screens.clock(it)}." } },
@@ -102,10 +103,15 @@ class SessionActivity : Activity(), Screens.SessionActions {
                 else "Wrong key. ${Session.triesLeft(this)} ${if (Session.triesLeft(this) == 1) "try" else "tries"} left."
             },
             onClose = { closeKeypad() })
-        keypad = k; r.addView(k)
+        keypad = k
+        // Material bottom sheet holding the keypad
+        sheet = com.google.android.material.bottomsheet.BottomSheetDialog(themed(true)).apply {
+            setContentView(k); behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+            behavior.skipCollapsed = true; setOnDismissListener { keypad = null; sheet = null }; show()
+        }
     }
 
-    private fun closeKeypad() { keypad?.let { root?.removeView(it) }; keypad = null }
+    private fun closeKeypad() { sheet?.dismiss(); sheet = null; keypad = null }
 
     override fun requestExit() { if (Prefs.exit(this) == Prefs.Exit.COOLDOWN) Session.requestExit(this); handle?.exit?.set(exitState()) }
     override fun cancelExit() { Session.cancelExit(this); handle?.exit?.set(exitState()) }

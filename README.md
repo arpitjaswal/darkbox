@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white">
-  <img alt="No dependencies" src="https://img.shields.io/badge/runtime%20deps-0-1A1A1A">
+  <img alt="Material 3" src="https://img.shields.io/badge/Material-3-0066FF">
   <img alt="No network" src="https://img.shields.io/badge/network-none-1A1A1A">
 </p>
 
@@ -65,7 +65,7 @@ When the 45 minutes are up, the phone goes back to normal by itself.
 **Still works:** incoming and outgoing calls, emergency calls, alarms, and sign-in or payment screens inside the apps you picked.
 
 <p align="center">
-  <img src="docs/more.png" alt="Cool-down, no-way-out, settings sheet and out-early screens">
+  <img src="docs/more.png" alt="Cool-down, no-way-out, setup-needed and out-early screens">
 </p>
 
 ## Install
@@ -141,7 +141,8 @@ snapshot tests, including a small 360×640 dp phone with 130% font size.
 | [`SessionService.kt`](app/src/main/java/com/basicphone/launcher/SessionService.kt) | Foreground service: keeps time and pulls the box back when the screen turns off |
 | [`BootReceiver.kt`](app/src/main/java/com/basicphone/launcher/BootReceiver.kt) | Restores the box after a restart, before unlock |
 | [`Screens.kt`](app/src/main/java/com/basicphone/launcher/Screens.kt) | Every screen, as functions of their data |
-| [`Glass.kt`](app/src/main/java/com/basicphone/launcher/Glass.kt), [`Components.kt`](app/src/main/java/com/basicphone/launcher/Components.kt), [`Countdown.kt`](app/src/main/java/com/basicphone/launcher/Countdown.kt) | Design system: liquid background, blurred glass, controls, the countdown dial |
+| [`Components.kt`](app/src/main/java/com/basicphone/launcher/Components.kt) | Thin helpers over the UI libraries below |
+| [`Background.kt`](app/src/main/java/com/basicphone/launcher/Background.kt) | The drifting background and the Darkbox logo, the only things drawn by hand |
 
 The session flow:
 
@@ -156,11 +157,21 @@ The session flow:
   <img src="docs/session.gif" width="300" alt="Countdown dial animation">
 </p>
 
-## Design
+## Built with
 
-Liquid-glass surfaces over a slowly drifting background: a real backdrop blur (14dp, 160% saturation), inset
-highlights, 22dp corners and soft shadows. Light outside the box, dark inside it. System font, accent `#0066FF`,
-no emoji (icons are drawn shapes), spring motion for every transition.
+Every control comes from a library listed in [awesome-android-ui](https://github.com/wasabeef/awesome-android-ui).
+Darkbox draws only its background and logo itself.
+
+| Library | Used for |
+|---|---|
+| [Material Components](https://github.com/material-components/material-components-android) | Buttons, cards, checkable option cards, chips, segmented buttons, checkboxes, the slide-to-lock slider, the countdown ring, the keypad bottom sheet, dialogs, Material 3 type and colour |
+| [Material Symbols](https://github.com/google/material-design-icons) | All icons |
+| [PowerMenu](https://github.com/skydoves/PowerMenu) | Settings menu |
+| [Shimmer for Android](https://github.com/facebook/shimmer-android) | "Slide to lock" label |
+| [AndroidViewAnimations](https://github.com/daimajia/AndroidViewAnimations) | Entry animations, shake on a wrong key |
+| [Elastic Views](https://github.com/skydoves/ElasticViews) | Springy press on app tiles |
+| [Android Ripple Background](https://github.com/skyfishjy/android-ripple-background) | The pulsing "live" dot |
+| [Konfetti](https://github.com/DanielMartinus/Konfetti) | Celebration when a full session ends |
 
 ## Roadmap
 

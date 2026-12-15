@@ -9,7 +9,7 @@ import org.junit.Test
 /** Worst case: a short 360×640 dp phone with the system font at 130%, plus 7 allowed apps. */
 class SmallScreenTest {
     @Before fun still() { Motion.entry = false }
-    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(fontScale = 1.3f), theme = "android:Theme.Material.NoActionBar")
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(fontScale = 1.3f), theme = "Theme.Darkbox")
     private val apps by lazy {
         listOf("Phone" to 0xFF1E8E3E, "Messages" to 0xFF1A73E8, "Google Pay" to 0xFFEA4335, "PhonePe" to 0xFF5F259F,
             "Uber" to 0xFF202020, "Rapido" to 0xFFF9C935, "Maps" to 0xFF34A853)
@@ -18,7 +18,7 @@ class SmallScreenTest {
     private val noop = object : Screens.SessionActions { override fun openApp(pkg: String) {} }
     private fun shot(l: Prefs.Layout) {
         val (v, h) = Screens.session(paparazzi.context, apps.take(6), l, "7:42 pm", Screens.ExitState.CoolIdle, noop)
-        h.dial.setStatic(0.36f, 1_722_000, 0.7f)
+        h.update(1_722_000)
         paparazzi.snapshot(v)
     }
     @Test fun both() = shot(Prefs.Layout.BOTH)
@@ -30,7 +30,7 @@ class SmallScreenTest {
     @Test fun welcome() = paparazzi.snapshot(Screens.welcome(paparazzi.context) {})
     @Test fun keypad() {
         val (v, h) = Screens.session(paparazzi.context, apps.take(6), Prefs.Layout.BOTH, "7:42 pm", Screens.ExitState.Friend, noop)
-        h.dial.setStatic(0.36f, 1_722_000, 0.7f)
-        v.addView(Screens.Keypad(paparazzi.context, { null }, { null }, {})); paparazzi.snapshot(v)
+        h.update(1_722_000)
+        v.addView(Screens.Keypad(paparazzi.context, { null }, { null }, {}), android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM)); paparazzi.snapshot(v)
     }
 }

@@ -31,7 +31,7 @@ class FakeIcon(private val bg: Int, private val glyph: String) : Drawable() {
 /** ./gradlew recordPaparazziDebug → app/src/test/snapshots */
 class ScreensTest {
     @Before fun still() { Motion.entry = false }
-    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.NoActionBar")
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "Theme.Darkbox")
 
     private val apps by lazy { listOf(
         Screens.AppItem("d", "Phone", "Calls", FakeIcon(0xFF1E8E3E.toInt(), "✆")),
@@ -44,16 +44,10 @@ class ScreensTest {
 
     private val home by lazy { Screens.HomeModel(true, apps, Prefs.Exit.FRIEND, 12, 9 * 3_600_000L) }
     private fun sess(l: Prefs.Layout = Prefs.Layout.BOTH, e: Screens.ExitState = Screens.ExitState.Friend) =
-        Screens.session(paparazzi.context, apps, l, "7:42 pm", e, noop).also { it.second.dial.setStatic(1f - 1_722_000f / Session.LENGTH_MS, 1_722_000, 0.7f) }
+        Screens.session(paparazzi.context, apps, l, "7:42 pm", e, noop).also { it.second.update(1_722_000) }
 
     @Test fun home() = paparazzi.snapshot(Screens.home(paparazzi.context, home, {}, {}, {}))
     @Test fun homeNoOwner() = paparazzi.snapshot(Screens.home(paparazzi.context, home.copy(owner = false, sessions = 0, exit = Prefs.Exit.NONE), {}, {}, {}))
-    @Test fun homeMenu() {
-        val r = Screens.home(paparazzi.context, home, {}, {}, {})
-        r.addView(Screens.sheet(paparazzi.context, "Settings", listOf(Triple(Glyph.Kind.CHECK, "Change apps") {}, Triple(Glyph.Kind.LOCK, "Change how tight") {},
-            Triple(Glyph.Kind.CLOSE, "Remove device owner") {}), {}, danger = 2))
-        paparazzi.snapshot(r)
-    }
     @Test fun setupWelcome() = paparazzi.snapshot(Screens.welcome(paparazzi.context) {})
     @Test fun setupApps() {
         val more = apps + listOf("Spotify" to 0xFF1DB954, "Calendar" to 0xFF4285F4, "Instagram" to 0xFFC13584, "Notes" to 0xFFF5B400)
@@ -65,7 +59,8 @@ class ScreensTest {
     @Test fun session() = paparazzi.snapshot(sess().first)
     @Test fun sessionKeypad() {
         val (v, _) = sess()
-        v.addView(Screens.Keypad(paparazzi.context, { null }, { "Wrong key. 2 tries left." }, {}))
+        v.addView(Screens.Keypad(paparazzi.context, { null }, { "Wrong key. 2 tries left." }, {}),
+            android.widget.FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM))
         paparazzi.snapshot(v)
     }
     @Test fun sessionCooldown() = paparazzi.snapshot(sess(Prefs.Layout.ICONS, Screens.ExitState.CoolWait(432_000)).first)
@@ -85,7 +80,7 @@ class ScreensTest {
 
 /** The README logo: the BoxMark on its own. */
 class BrandTest {
-    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.NoActionBar")
+    @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "Theme.Darkbox")
     @Test fun logo() {
         val f = android.widget.FrameLayout(paparazzi.context)
         f.addView(BoxMark(paparazzi.context, glow = true), android.widget.FrameLayout.LayoutParams(720, 720, android.view.Gravity.CENTER))

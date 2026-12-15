@@ -6,7 +6,7 @@ import java.security.SecureRandom
 
 /** Choices made in setup. Only editable between sessions: StartActivity redirects into the box while one runs. */
 object Prefs {
-    enum class Layout(val title: String) { BOTH("Icons & names"), ICONS("Icons"), NAMES("Names") }
+    enum class Layout(val title: String) { BOTH("Both"), ICONS("Icons"), NAMES("Names") }
 
     /** How you get out early. */
     enum class Exit(val title: String, val body: String, val tag: String?) {
