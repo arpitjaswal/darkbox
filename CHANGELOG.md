@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.4.0
+
+### Added
+- First-run setup, one choice per screen: pick up to six apps, choose how tight, share a friend key.
+- Three exit modes: **No way out**, **Friend key** (6-digit key held by someone you trust, 3 tries then a 5-minute lock-out) and **Cool-down** (10 more minutes before the exit opens).
+- In-app keypad for the friend key, so no system keyboard is needed inside the box.
+- "Out early" summary screen; only full sessions count towards the session total.
+- Settings sheet on the home screen: change apps, change exit mode, remove device owner.
+- Darkbox mark and wordmark.
+
+### Changed
+- Home screen redesigned to fit on one screen with no scrolling.
+- Liquid-glass surfaces now use a real backdrop blur with saturation, inset highlights and soft shadows.
+
+## 0.3.0
+- Liquid Glass redesign: drifting iridescent background, glass panels, iridescent countdown dial.
+
+## 0.2.0
+- Fits any screen size; choose icons, names or both inside the session.
+
+## 0.1.0
+- First version: a 45-minute lockbox with a fixed list of essential apps.

@@ -61,12 +61,12 @@ fun rounded(fill: Int, radius: Float, stroke: Int? = null, strokeW: Int = 0) = G
 }
 fun oval(fill: Int) = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(fill) }
 
-/** Glass card container. */
-fun Context.glass(dark: Boolean, padH: Int = 20, padV: Int = 18, radius: Float = 16f, strength: Float = 1f, iridescent: Boolean = false): LinearLayout =
+/** Glass card container: 22dp corners, backdrop blur + saturate, inset highlights, soft drop shadow. */
+fun Context.glass(dark: Boolean, padH: Int = 20, padV: Int = 18, radius: Float = 22f, strength: Float = 1f, iridescent: Boolean = false): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = GlassDrawable(context, dark, radius, strength, iridescent)
-        outlineProvider = ViewOutlineProvider.BACKGROUND
+        glassShadow()
         setPadding(dp(padH), dp(padV), dp(padH), dp(padV))
     }
 
@@ -80,7 +80,7 @@ fun Context.hairline(color: Int, insetLeft: Int = 0): View = View(this).apply {
 /** Glass chip with a breathing dot. */
 fun Context.liveChip(text: String, dark: Boolean, dot: Int = T.ACCENT): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-    setPadding(dp(10), dp(7), dp(12), dp(7)); background = GlassDrawable(context, dark, 12f, 1.4f)
+    setPadding(dp(10), dp(7), dp(12), dp(7)); background = GlassDrawable(context, dark, 999f); glassShadow(4f)
     addView(PulseDot(context, dot), LinearLayout.LayoutParams(dp(14), dp(14)).apply { rightMargin = dp(7) })
     addView(label(text, 13f, T.semibold(), if (dark) T.ON_DARK else T.PRIMARY))
 }
@@ -121,7 +121,7 @@ fun Context.linkButton(text: String, color: Int, onClick: () -> Unit): TextView 
 private val calm = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0.55f) })
 
 fun Context.appTile(d: Drawable?, sizeDp: Int, dark: Boolean): FrameLayout = FrameLayout(this).apply {
-    background = GlassDrawable(context, dark, sizeDp * 0.28f, 1.3f)
+    background = GlassDrawable(context, dark, sizeDp * 0.3f); glassShadow(6f)
     val img = ImageView(context).apply {
         setImageDrawable(d?.constantState?.newDrawable(resources)?.mutate() ?: d)
         scaleType = ImageView.ScaleType.FIT_CENTER; colorFilter = calm
@@ -156,12 +156,12 @@ class PulseDot(c: Context, private val color: Int, private val animate: Boolean 
 /** Glass track; the selected option is a raised white glass pill that glides between options. */
 class Segmented<V>(c: Context, private val options: List<Pair<V, String>>, selected: V, private val onChange: (V) -> Unit) : LinearLayout(c) {
     var value = selected; private set
-    private val thumb = GlassDrawable(c, false, 10f, 1.7f)
+    private val thumb = GlassDrawable(c, false, 12f, tint = 0xD9FFFFFF.toInt())
     private var pos = options.indexOfFirst { it.first == selected }.toFloat()   // animated index
     private val labels = mutableListOf<TextView>()
     init {
         orientation = HORIZONTAL; setWillNotDraw(false)
-        background = GlassDrawable(c, false, 12f, 0.7f)
+        background = GlassDrawable(c, false, 16f); glassShadow(4f)
         setPadding(c.dp(4), c.dp(4), c.dp(4), c.dp(4))
         options.forEach { (v, text) ->
             val tv = c.label(text, 14f, T.semibold()).apply {
@@ -202,14 +202,14 @@ class SlideToConfirm(c: Context, text: String, private val onConfirm: () -> Unit
     private val pad = c.dp(5)
     private val hint = ShimmerText(c, text)
     private val knob = FrameLayout(c).apply {
-        background = rounded(T.ACCENT, c.dp(10).toFloat())
+        background = rounded(T.ACCENT, c.dp(14).toFloat())
         addView(Glyph(c, Glyph.Kind.ARROW, T.NEUTRAL), LayoutParams(c.dp(26), c.dp(26), Gravity.CENTER))
         elevation = c.dp(3).toFloat()
     }
     private var done = false
 
     init {
-        background = GlassDrawable(c, false, 14f, 1.2f, iridescent = true)
+        background = GlassDrawable(c, false, 18f, iridescent = true); glassShadow(8f)
         addView(hint, LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { leftMargin = knobSize + pad })
         addView(knob, LayoutParams(knobSize, knobSize, Gravity.CENTER_VERTICAL).apply { leftMargin = pad })
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, knobSize + pad * 2)
@@ -281,7 +281,7 @@ fun LinearLayout.gap(dp: Int) = addView(View(context), LinearLayout.LayoutParams
 
 fun Context.scroller(content: View, fadeDp: Int = 28): ScrollView = ScrollView(this).apply {
     isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
-    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(fadeDp)); clipToPadding = false
+    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(fadeDp)); clipToPadding = false; clipChildren = false
     addView(content, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 }
 
@@ -291,3 +291,52 @@ fun Context.bottomScroll(content: LinearLayout): ScrollView = scroller(content, 
 }
 
 fun ViewGroup.childrenList(): List<View> = (0 until childCount).map { getChildAt(it) }
+
+// ---------------------------------------------------------------- small controls
+
+/** Round glass button holding a drawn glyph. */
+fun Context.iconButton(kind: Glyph.Kind, dark: Boolean, sizeDp: Int = 42, onClick: () -> Unit): FrameLayout = FrameLayout(this).apply {
+    background = GlassDrawable(context, dark, 999f); glassShadow(4f)
+    addView(Glyph(context, kind, if (dark) T.ON_DARK else T.PRIMARY, 2f), FrameLayout.LayoutParams(dp(sizeDp * 0.5f), dp(sizeDp * 0.5f), Gravity.CENTER))
+    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
+    pressable(0.92f, onClick)
+}
+
+/** Selection mark: an empty ring, or a filled accent circle with a check. */
+class CheckMark(c: Context, on: Boolean, private val round: Boolean = true) : FrameLayout(c) {
+    private val glyph = Glyph(c, Glyph.Kind.CHECK, T.NEUTRAL, 2.4f)
+    var on = on; set(v) { field = v; paint() }
+    init { addView(glyph, LayoutParams(MATCH_PARENT, MATCH_PARENT)); paint() }
+    private fun paint() {
+        val r = if (round) 999f else context.dp(7).toFloat()
+        background = if (on) rounded(T.ACCENT, r) else rounded(0x14FFFFFF, r, 0x401A1A1A, context.dp(1.5))
+        glyph.visibility = if (on) View.VISIBLE else View.INVISIBLE
+    }
+}
+
+/** Small capsule tag. */
+fun Context.tag(text: String, fg: Int, bg: Int): TextView = label(text, 11f, T.semibold(), fg, 0.02f).apply {
+    setPadding(dp(8), dp(4), dp(8), dp(4)); background = rounded(bg, 999f)
+}
+
+/** Glass pill button with a glyph and a label. */
+fun Context.pillButton(kind: Glyph.Kind?, text: String, dark: Boolean, solid: Boolean = false, onClick: () -> Unit): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+    val fg = when { solid && dark -> T.PRIMARY; solid -> T.NEUTRAL; dark -> T.ON_DARK; else -> T.PRIMARY }
+    background = when { solid && dark -> rounded(0xF2F5F5F7.toInt(), 999f); solid -> rounded(T.ACCENT, 999f); else -> GlassDrawable(context, dark, 999f) }
+    glassShadow(5f)
+    setPadding(dp(18), 0, dp(20), 0)
+    if (kind != null) addView(Glyph(context, kind, fg, 2f), LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(8) })
+    addView(label(text, 15f, T.semibold(), fg))
+    layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, dp(48))
+    pressable(0.96f, onClick)
+}
+
+fun View.shake() {
+    animate().cancel()
+    val d = context.dp(8).toFloat()
+    ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 420
+        addUpdateListener { val t = it.animatedFraction; translationX = (d * (1 - t) * kotlin.math.sin(t * 6 * Math.PI)).toFloat() }
+    }.start()
+}

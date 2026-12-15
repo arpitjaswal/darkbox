@@ -6,7 +6,7 @@ import android.graphics.drawable.Drawable
 import android.provider.Telephony
 import android.telecom.TelecomManager
 
-/** The fixed list. Not editable on purpose: Phone, Messages, UPI, rides, Maps. Nothing else. */
+/** Essentials are suggested (Phone, Messages, UPI, rides, Maps); setup lets you pick up to six apps in all. */
 object Apps {
     val UPI = listOf(
         "com.google.android.apps.nbu.paisa.user", // Google Pay
@@ -22,9 +22,25 @@ object Apps {
 
     fun installed(c: Context, pkg: String) = try { c.packageManager.getApplicationInfo(pkg, 0); true } catch (e: Exception) { false }
 
+    /** Installed essentials, in order. The default pick. */
+    fun suggested(c: Context): List<String> =
+        (listOfNotNull(dialer(c), sms(c)) + UPI + RIDES + MAPS).distinct().filter { installed(c, it) }
+
     /** What shows up during a session, in order. Only installed apps. */
     fun allowed(c: Context): List<String> =
-        (listOfNotNull(dialer(c), sms(c)) + UPI + RIDES + MAPS).distinct().filter { installed(c, it) }
+        (Prefs.apps(c) ?: suggested(c).take(Prefs.MAX_APPS)).filter { installed(c, it) && it != c.packageName }
+
+    /** Every launchable app, essentials first, then A to Z. */
+    fun candidates(c: Context): List<Screens.AppItem> {
+        val pm = c.packageManager
+        val all = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }.distinct().filter { it != c.packageName }
+        val sug = suggested(c).filter { it in all || it == dialer(c) || it == sms(c) }
+        val rest = (all - sug.toSet()).map { it to label(c, it) }.sortedBy { it.second.lowercase() }.map { it.first }
+        return (sug + rest).map { item(c, it) }
+    }
+
+    fun item(c: Context, pkg: String) = Screens.AppItem(pkg, label(c, pkg), role(c, pkg), icon(c, pkg))
 
     fun label(c: Context, pkg: String): String = when (pkg) {
         dialer(c) -> "Phone"
@@ -48,7 +64,7 @@ object Apps {
         else -> ""
     }
 
-    fun items(c: Context) = allowed(c).map { Screens.AppItem(it, label(c, it), role(c, it), icon(c, it)) }
+    fun items(c: Context) = allowed(c).map { item(c, it) }
 
     fun launch(c: Context, pkg: String): Boolean {
         val intent = if (pkg == dialer(c)) Intent(Intent.ACTION_DIAL).setPackage(pkg)

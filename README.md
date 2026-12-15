@@ -1,94 +1,175 @@
-# Darkbox
+<p align="center">
+  <img src="docs/logo.png" width="96" alt="Darkbox logo">
+</p>
 
-**Lock your Android phone for 45 minutes with no way out.** Only the essentials work: call, message, pay (UPI),
-Uber and Maps. Nothing else: no WhatsApp, no Instagram, no browser, no Settings. When the 45 minutes are up, your phone
-goes back to normal by itself.
+<h1 align="center">Darkbox</h1>
 
-![screens](design-preview.png)
+<p align="center">
+  <b>Put your phone in a box for 45 minutes.</b><br>
+  Only the apps you choose work. Everything else is locked until the timer ends.
+</p>
 
-## How it works
-1. Open **Darkbox** from your normal launcher and **slide to lock**.
-2. For 45:00 the phone *is* the box: a countdown dial, plus Phone, Messages, your UPI apps, Uber/Ola/Rapido and Maps.
-3. Any detour brings you back: Home and Back land on the box, and **turning the screen off puts the box back on top**.
-4. At 0:00 it opens up by itself. *Done.* Tap "Another 45" or go back to your phone.
+<p align="center">
+  <img alt="Android 9+" src="https://img.shields.io/badge/Android-9%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="No dependencies" src="https://img.shields.io/badge/runtime%20deps-0-1A1A1A">
+  <img alt="No network" src="https://img.shields.io/badge/network-none-1A1A1A">
+</p>
 
-Between sessions your phone is completely normal, and your usual launcher stays the default.
-On the start screen you choose how the session screen shows apps: **icons and names**, **icons only** or **names only**
-(you can only change this between sessions).
+<p align="center">
+  <img src="docs/hero.png" alt="Home, session, friend-key keypad and done screens">
+</p>
+
+---
+
+Most focus apps are easy to beat: swipe them away, open Settings, or restart the phone. Darkbox isn't.
+It runs as the phone's **device owner**, so for 45 minutes it can lock the phone down the way a company-managed
+device is locked: no notification shade, no recent apps, no Settings, and restarting just brings you back to the timer.
+
+When the 45 minutes are up, the phone goes back to normal by itself.
+
+## Features
+
+- **One slide locks you in.** Always 45 minutes: long enough to matter, short enough to say yes to.
+- **You pick what still works.** Up to six apps, such as Phone, Messages, UPI, Uber or Maps. Incoming calls always ring.
+- **Choose how tight it is**, once, while you're calm:
+
+  | Mode | How you get out early |
+  |---|---|
+  | **No way out** | You don't. The timer is the only exit. |
+  | **Friend key** *(recommended)* | A 6-digit key goes to someone you trust. Call them, they read it to you, you type it in. Three wrong tries lock the keypad for 5 minutes. |
+  | **Cool-down** | Ask to leave, then stay locked for 10 more minutes. Usually the urge has passed by then. |
+
+- **Restart-proof.** Darkbox counts time on the phone's uptime clock: changing the date does nothing, and time spent switched off doesn't count.
+- **Private by design.** No accounts, no analytics, no internet permission. The friend key is stored only as a salted SHA-256 fingerprint.
+- **Your phone stays yours.** Between sessions your usual launcher and apps work as normal.
+
+<p align="center">
+  <img src="docs/setup.png" alt="Setup: welcome, pick apps, how tight, friend key">
+</p>
 
 ## How tight it is
-| Escape attempt | Result |
+
+| Escape attempt | During a session |
 |---|---|
-| PIN, early exit, pause | **Don't exist.** There's nothing to unlock |
-| Pulling down from the top (notifications, Quick Settings) | Disabled |
-| Recents, power menu | Disabled |
-| Settings, Play Store, browser, any other app | Can't start (lock-task allowlist) |
-| Restart or switch off the phone | Comes straight back into the box. **Time spent off doesn't count** |
-| Changing the date or time | Blocked, and the timer uses uptime anyway |
-| Safe mode, guest user, uninstall, reset from Settings | Blocked |
-| adb, USB debugging, USB file transfer, SD card | Blocked during a session |
-| Installing apps | Blocked during a session |
-| Editing the allowed list | Not possible. The list is fixed in code |
+| Pulling down notifications or Quick Settings | Disabled |
+| Recent apps, power menu | Disabled |
+| Home or Back | Returns to the timer |
+| Settings, Play Store, browser, any app you didn't pick | Can't open |
+| Restarting or switching off | Boots straight back into the box, and the time off doesn't count |
+| Changing the date or time | Blocked, and ignored anyway |
+| Safe mode, guest users, uninstalling, factory reset from Settings | Blocked |
+| USB debugging, file transfer, SD cards, installing apps | Blocked |
+| Changing your apps or exit mode | Only between sessions |
 
-**Still works:** incoming and outgoing calls, emergency calls, alarms going off, and Google sign-in or payment screens
-inside the allowed apps. **The only way out** is a factory reset from the phone's recovery menu, which wipes everything.
+**Still works:** incoming and outgoing calls, emergency calls, alarms, and sign-in or payment screens inside the apps you picked.
 
-## Setup (once)
-Darkbox has to be the phone's **device owner**. Android only allows this when the phone has **no accounts and no extra
-users or profiles**, so remove them first (they can be re-added straight after).
+<p align="center">
+  <img src="docs/more.png" alt="Cool-down, no-way-out, settings sheet and out-early screens">
+</p>
 
-**With a computer:**
-```sh
-adb install Darkbox.apk
-adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
-```
+## Install
 
-**Without a computer (Android 11+):** install Termux (F-Droid), run `pkg install android-tools`, turn on
-Developer options → Wireless debugging, open split screen with Termux, then:
-```sh
-adb pair localhost:<pairing port> <code>
-adb connect localhost:<port shown on the Wireless debugging screen>
-adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
-```
-Then turn off Wireless debugging, add your accounts back, and install Uber, Maps and your UPI app.
+Darkbox has to be set as the phone's **device owner**, and Android only allows that on a phone with **no accounts and
+no extra users or work profiles**. Remove them first; you can add them back straight after.
+
+1. Download or build `Darkbox.apk` (see [Building](#building)).
+2. Install it and make it device owner, from a computer with [adb](https://developer.android.com/tools/adb):
+   ```sh
+   adb install Darkbox.apk
+   adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
+   ```
+3. Add your accounts back, open Darkbox, and follow the setup.
+
+<details>
+<summary><b>No computer? Use Termux on the phone itself (Android 11+)</b></summary>
+
+1. Install [Termux](https://f-droid.org/packages/com.termux/) and run `pkg install android-tools`.
+2. Turn on **Developer options → Wireless debugging**, then open Termux and Settings in split screen.
+3. Tap **Pair device with pairing code** and run:
+   ```sh
+   adb pair localhost:<pairing port> <code>
+   adb connect localhost:<port shown on the Wireless debugging screen>
+   adb install Darkbox.apk
+   adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
+   ```
+4. Turn Wireless debugging off again.
+</details>
+
+<details>
+<summary><b>Setup errors</b></summary>
 
 | Error | Fix |
 |---|---|
-| `already some accounts on the device` | Remove every account: Google, Samsung, Xiaomi, WhatsApp Business… |
+| `already some accounts on the device` | Remove every account (Google, Samsung, Xiaomi, WhatsApp Business…) |
 | `already several users` | Delete Secure Folder, Second space, Dual apps or the work profile |
-| `SecurityException` (Xiaomi) | Turn on *USB debugging (Security settings)* |
+| `SecurityException` on Xiaomi | Turn on **USB debugging (Security settings)** |
+</details>
 
-**To uninstall:** between sessions, tap *Remove device owner* on the start screen, then uninstall normally.
+**Uninstalling:** between sessions, open Darkbox → settings → **Remove device owner**, then uninstall as usual.
 
-## Design: Liquid Glass
-- **Living background:** soft iridescent blobs that drift, stretch and rotate on a 24 s loop. Pastel on light
-  screens (start and done), deep blue/violet/pink on the off-black session screen. Never pure black.
-- **Glass surfaces:** translucent fill, a top sheen, and a 1dp light-catching gradient edge. Hero panels and the slide
-  track get an iridescent edge.
-- **Chromatic aberration:** a subtle red/cyan split on the big numbers (45:00, the countdown, "Done.").
-- **Session dial** (`session.gif`): 120 ticks, with elapsed ticks running through an iridescent sweep (blue, violet,
-  pink, amber, teal), a glowing leading tick, a breathing iridescent glow, and odometer-style digits.
-- **Type:** the system font (bold with tight tracking for headlines, 400 for body, 500 caps for labels), monospace for the adb command.
-- **Shape and colour:** 12dp corners, primary #1A1A1A, secondary #4A4A4A, accent #0066FF. Icons are drawn as shapes, never emoji.
-- **Motion:** content fades and rises in (16dp, 480ms, 100ms stagger), with spring easing. Presses drop 1dp,
-  the layout picker's pill glides between options, and a shimmer sweeps across "Slide to lock".
+> [!WARNING]
+> With **No way out**, the only escape from a running session is a factory reset from the phone's recovery menu,
+> which erases the phone. Try **Friend key** or **Cool-down** first.
 
-## Development
+## Building
+
+Requirements: JDK 17 and the Android SDK (platform 35).
+
 ```sh
-./gradlew assembleRelease          # → app/build/outputs/apk/release/app-release.apk
-./gradlew recordPaparazziDebug     # renders every screen → app/src/test/snapshots/
+./gradlew assembleRelease        # APK → app/build/outputs/apk/release/app-release.apk
+./gradlew recordPaparazziDebug   # render every screen → app/src/test/snapshots/
+./gradlew verifyPaparazziDebug   # check screens against the recorded snapshots
 ```
-Kotlin, no runtime dependencies, minSdk 28, targetSdk 35. Signed with the debug key. Use your own keystore for
-real updates, because a device-owner app can only be updated with the same signing key.
 
-| File | What |
+Every screen is a plain function of its data, so the whole UI is covered by [Paparazzi](https://github.com/cashapp/paparazzi)
+snapshot tests, including a small 360×640 dp phone with 130% font size.
+
+> [!NOTE]
+> Release builds are currently signed with the debug key. Set up your own signing config before publishing.
+
+## How it works
+
+| File | Role |
 |---|---|
-| `Session.kt` | 45-minute timer on uptime, with checkpoints (survives reboots; off-time doesn't count) |
-| `Lockdown.kt` | Every device-owner policy: `begin()` seals the phone, `end()` opens it |
-| `SessionService.kt` | Runs the session from start to finish: checkpoints, brings you back when the screen turns off, ends at 0:00 |
-| `BootReceiver.kt` | Puts you back into the box after a restart |
-| `SessionActivity.kt` / `StartActivity.kt` | The box, and the start screen |
-| `Prefs.kt` | Session screen layout (icons and names / icons / names) |
-| `Apps.kt` | The fixed allowlist: Phone, Messages, UPI, rides, Maps |
-| `Glass.kt` | Liquid background, glass surface, chromatic text, drawn icons |
-| `Screens.kt` / `Components.kt` / `Countdown.kt` / `Theme.kt` | UI |
+| [`Lockdown.kt`](app/src/main/java/com/basicphone/launcher/Lockdown.kt) | All device-owner policy: lock-task allowlist and features, status bar, keyguard, user restrictions. `begin()` / `end()` |
+| [`Session.kt`](app/src/main/java/com/basicphone/launcher/Session.kt) | The 45-minute clock on uptime, checkpointed across reboots, plus cool-down and key lock-out rules |
+| [`Prefs.kt`](app/src/main/java/com/basicphone/launcher/Prefs.kt) | Setup choices: apps, exit mode, layout, salted key fingerprint |
+| [`Apps.kt`](app/src/main/java/com/basicphone/launcher/Apps.kt) | Suggested essentials, every launchable app, and launching them |
+| [`StartActivity.kt`](app/src/main/java/com/basicphone/launcher/StartActivity.kt) | Setup flow and the home screen, between sessions |
+| [`SessionActivity.kt`](app/src/main/java/com/basicphone/launcher/SessionActivity.kt) | The box: lock-task root and temporary home screen, early-exit handling |
+| [`SessionService.kt`](app/src/main/java/com/basicphone/launcher/SessionService.kt) | Foreground service: keeps time and pulls the box back when the screen turns off |
+| [`BootReceiver.kt`](app/src/main/java/com/basicphone/launcher/BootReceiver.kt) | Restores the box after a restart, before unlock |
+| [`Screens.kt`](app/src/main/java/com/basicphone/launcher/Screens.kt) | Every screen, as functions of their data |
+| [`Glass.kt`](app/src/main/java/com/basicphone/launcher/Glass.kt), [`Components.kt`](app/src/main/java/com/basicphone/launcher/Components.kt), [`Countdown.kt`](app/src/main/java/com/basicphone/launcher/Countdown.kt) | Design system: liquid background, blurred glass, controls, the countdown dial |
+
+The session flow:
+
+1. **Slide to lock** → `Lockdown.begin()` sets the lock-task allowlist to your apps plus a few system helpers
+   (calls, permission prompts, sign-in), disables the status bar and keyguard features, applies user restrictions,
+   and makes the session screen the temporary home app.
+2. `SessionActivity` starts lock-task mode. Home and Back can only land on it.
+3. `SessionService` checkpoints the clock every few seconds and brings the box back on screen-off, unless a call is active.
+4. At 0:00, or after a valid early exit, `Lockdown.end()` undoes everything and the lock-task allowlist is emptied, which ends lock-task mode.
+
+<p align="center">
+  <img src="docs/session.gif" width="300" alt="Countdown dial animation">
+</p>
+
+## Design
+
+Liquid-glass surfaces over a slowly drifting background: a real backdrop blur (14dp, 160% saturation), inset
+highlights, 22dp corners and soft shadows. Light outside the box, dark inside it. System font, accent `#0066FF`,
+no emoji (icons are drawn shapes), spring motion for every transition.
+
+## Roadmap
+
+- [ ] Signed release builds and GitHub Releases
+- [ ] Schedules ("every weekday at 9")
+- [ ] Session history
+- [ ] Translations
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports with phone model and Android version are especially useful,
+since device-owner behaviour varies between manufacturers.

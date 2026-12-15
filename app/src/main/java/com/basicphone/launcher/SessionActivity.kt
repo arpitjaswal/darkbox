@@ -18,6 +18,8 @@ class SessionActivity : Activity(), Screens.SessionActions {
     private val handler = Handler(Looper.getMainLooper())
     private var handle: Screens.SessionHandle? = null
     private var showingDone = false
+    private var root: android.widget.FrameLayout? = null
+    private var keypad: Screens.Keypad? = null
 
     private val tick = object : Runnable {
         override fun run() {
@@ -26,6 +28,8 @@ class SessionActivity : Activity(), Screens.SessionActions {
                 endSession(this@SessionActivity); showDone(); return
             }
             handle?.update(left)
+            handle?.exit?.set(exitState())
+            keypad?.tick()
             handler.postDelayed(this, 100)
         }
     }
@@ -49,8 +53,8 @@ class SessionActivity : Activity(), Screens.SessionActions {
             if (!inLockTask()) try { startLockTask() } catch (_: Exception) {}
             SessionService.start(this)
             val backAt = DateFormat.getTimeFormat(this).format(System.currentTimeMillis() + Session.remaining(this))
-            val (view, h) = Screens.session(this, Apps.items(this), Prefs.layout(this), backAt, this)
-            handle = h; setContentView(view)
+            val (view, h) = Screens.session(this, Apps.items(this), Prefs.layout(this), backAt, exitState(), this)
+            handle = h; root = view; keypad = null; setContentView(view)
             handler.post(tick)
         } else if (showingDone) showDone()
         else { startActivity(Intent(this, StartActivity::class.java)); finish() }
@@ -62,10 +66,10 @@ class SessionActivity : Activity(), Screens.SessionActions {
         getSystemService(ActivityManager::class.java).lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
 
     private fun showDone() {
-        handler.removeCallbacks(tick); handle = null; showingDone = true
+        handler.removeCallbacks(tick); handle = null; keypad = null; showingDone = true
         if (inLockTask()) try { stopLockTask() } catch (_: Exception) {}
         hallway(light = true)
-        setContentView(Screens.done(this, Session.count(this), Session.totalMs(this),
+        setContentView(Screens.done(this, Session.lastWasEarly(this), Session.lastSpent(this), Session.count(this), Session.totalMs(this),
             onAgain = { beginSession(this) },
             onClose = { showingDone = false; finishAndRemoveTask(); goToNormalHome() }))
     }
@@ -77,8 +81,41 @@ class SessionActivity : Activity(), Screens.SessionActions {
         if (!Apps.launch(this, pkg)) Toast.makeText(this, "Can't open ${Apps.label(this, pkg)}", Toast.LENGTH_SHORT).show()
     }
 
+    private fun exitState(): Screens.ExitState = when (Prefs.exit(this)) {
+        Prefs.Exit.NONE -> Screens.ExitState.None
+        Prefs.Exit.FRIEND -> if (Prefs.hasKey(this)) Screens.ExitState.Friend else Screens.ExitState.None
+        Prefs.Exit.COOLDOWN -> when (val w = Session.exitWait(this)) {
+            null -> Screens.ExitState.CoolIdle
+            0L -> Screens.ExitState.CoolOpen
+            else -> Screens.ExitState.CoolWait(w)
+        }
+    }
+
+    override fun useKey() {
+        val r = root ?: return
+        if (keypad != null || Prefs.exit(this) != Prefs.Exit.FRIEND) return
+        val k = Screens.Keypad(this,
+            locked = { Session.keyLockedFor(this).takeIf { it > 0 }?.let { "Too many wrong tries. Try again in ${Screens.clock(it)}." } },
+            check = { code ->
+                if (Session.tryKey(this, code)) { endSession(this, early = true); null }
+                else if (Session.keyLockedFor(this) > 0) "Too many wrong tries."
+                else "Wrong key. ${Session.triesLeft(this)} ${if (Session.triesLeft(this) == 1) "try" else "tries"} left."
+            },
+            onClose = { closeKeypad() })
+        keypad = k; r.addView(k)
+    }
+
+    private fun closeKeypad() { keypad?.let { root?.removeView(it) }; keypad = null }
+
+    override fun requestExit() { if (Prefs.exit(this) == Prefs.Exit.COOLDOWN) Session.requestExit(this); handle?.exit?.set(exitState()) }
+    override fun cancelExit() { Session.cancelExit(this); handle?.exit?.set(exitState()) }
+    override fun leaveNow() { if (Prefs.exit(this) == Prefs.Exit.COOLDOWN && Session.exitWait(this) == 0L) endSession(this, early = true) }
+
     @Deprecated("Back does nothing in the box")
-    override fun onBackPressed() { if (showingDone) { finishAndRemoveTask(); goToNormalHome() } }
+    override fun onBackPressed() {
+        if (keypad != null) { closeKeypad(); return }
+        if (showingDone) { finishAndRemoveTask(); goToNormalHome() }
+    }
 
     companion object {
         private const val EXTRA_DONE = "done"
@@ -91,8 +128,8 @@ class SessionActivity : Activity(), Screens.SessionActions {
             bringToFront(c)
         }
 
-        fun endSession(c: Context) {
-            if (!Session.finish(c)) return
+        fun endSession(c: Context, early: Boolean = false) {
+            if (!Session.finish(c, early)) return
             Lockdown.end(c)
             SessionService.stop(c)
             c.startActivity(Intent(c, SessionActivity::class.java).putExtra(EXTRA_DONE, true)

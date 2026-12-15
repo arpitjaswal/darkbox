@@ -17,12 +17,20 @@ class SmallScreenTest {
     }
     private val noop = object : Screens.SessionActions { override fun openApp(pkg: String) {} }
     private fun shot(l: Prefs.Layout) {
-        val (v, h) = Screens.session(paparazzi.context, apps, l, "7:42 pm", noop)
+        val (v, h) = Screens.session(paparazzi.context, apps.take(6), l, "7:42 pm", Screens.ExitState.CoolIdle, noop)
         h.dial.setStatic(0.36f, 1_722_000, 0.7f)
         paparazzi.snapshot(v)
     }
     @Test fun both() = shot(Prefs.Layout.BOTH)
     @Test fun icons() = shot(Prefs.Layout.ICONS)
     @Test fun names() = shot(Prefs.Layout.NAMES)
-    @Test fun start() = paparazzi.snapshot(Screens.start(paparazzi.context, Screens.StartModel(true, apps, 3, 135 * 60_000L), Prefs.Layout.ICONS, {}, {}, {}))
+    @Test fun home() = paparazzi.snapshot(Screens.home(paparazzi.context, Screens.HomeModel(true, apps.take(6), Prefs.Exit.COOLDOWN, 3, 135 * 60_000L), {}, {}, {}))
+    @Test fun homeNoOwner() = paparazzi.snapshot(Screens.home(paparazzi.context, Screens.HomeModel(false, apps.take(6), Prefs.Exit.FRIEND, 0, 0), {}, {}, {}))
+    @Test fun setupExit() = paparazzi.snapshot(Screens.pickExit(paparazzi.context, 2, 3, Prefs.Exit.COOLDOWN, {}, {}, {}))
+    @Test fun welcome() = paparazzi.snapshot(Screens.welcome(paparazzi.context) {})
+    @Test fun keypad() {
+        val (v, h) = Screens.session(paparazzi.context, apps.take(6), Prefs.Layout.BOTH, "7:42 pm", Screens.ExitState.Friend, noop)
+        h.dial.setStatic(0.36f, 1_722_000, 0.7f)
+        v.addView(Screens.Keypad(paparazzi.context, { null }, { null }, {})); paparazzi.snapshot(v)
+    }
 }
