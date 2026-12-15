@@ -10,8 +10,8 @@ android {
         applicationId = "com.basicphone.launcher"
         minSdk = 28
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.5.1"
+        versionCode = 7
+        versionName = "0.5.2"
     }
     buildTypes {
         release {
@@ -27,7 +27,8 @@ android {
 
 dependencies {
     // UI components, all from wasabeef/awesome-android-ui (Material Components is the base they build on)
-    implementation("com.google.android.material:material:1.12.0")          // buttons, cards, toggles, slider, sheets, dialogs
+    implementation("com.google.android.material:material:1.12.0")
+    implementation("androidx.recyclerview:recyclerview:1.3.2")              // picker list: only visible rows are built          // buttons, cards, toggles, slider, sheets, dialogs
     implementation("com.facebook.shimmer:shimmer:0.5.0")                   // Shimmer for Android
     implementation("com.daimajia.androidanimations:library:2.4@aar")       // AndroidViewAnimations (entry, shake)
     implementation("com.daimajia.easing:library:2.4@aar")

@@ -77,6 +77,8 @@ fun Context.card(dark: Boolean, padH: Int = 20, padV: Int = 18): MaterialCardVie
         FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 }
 val MaterialCardView.body: LinearLayout get() = getChildAt(0) as LinearLayout
+/** The icon inside an [appTile]. */
+val MaterialCardView.image: ImageView get() = getChildAt(0) as ImageView
 
 // ---------------------------------------------------------------- buttons
 
@@ -129,9 +131,9 @@ fun Context.appTile(d: Drawable?, sizeDp: Int, dark: Boolean, label: String, onC
     if (onClick != null) elastic(onClick)
 }
 
-/** Elastic Views press: squish, then run the action when the spring settles. */
+/** Elastic Views press. The action runs at once; the squish plays alongside, so nothing waits on an animation. */
 fun View.elastic(onClick: () -> Unit) = setOnClickListener {
-    elasticAnimation(0.9f, 0.9f, 220) { onClick() }.doAction()
+    elasticAnimation(0.92f, 0.92f, 180).doAction(); onClick()
 }
 
 // ---------------------------------------------------------------- live dot
@@ -206,10 +208,11 @@ object Motion { var entry = true }
 
 fun staggerIn(views: List<View>) {
     if (!Motion.entry) return
-    views.forEachIndexed { i, v -> v.alpha = 0f; YoYo.with(Techniques.FadeInUp).duration(480).delay(60L + i * 90L).playOn(v) }
+    // Snappy: a short fade, everything visible within ~250 ms
+    views.forEachIndexed { i, v -> v.alpha = 0f; YoYo.with(Techniques.FadeIn).duration(160).delay(i * 18L).playOn(v) }
 }
 
-fun View.shake() { if (Motion.entry) YoYo.with(Techniques.Shake).duration(500).playOn(this) }
+fun View.shake() { if (Motion.entry) YoYo.with(Techniques.Shake).duration(360).playOn(this) }
 
 // ---------------------------------------------------------------- layout helpers
 

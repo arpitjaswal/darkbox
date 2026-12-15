@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2
+
+### Faster
+- "Edit" opens instantly: the app list is built in the background and cached, the picker is a RecyclerView that
+  only builds visible rows, and icons load off the main thread into a cache.
+- The default dialer and SMS app are looked up once instead of four times per installed app.
+- Taps act immediately; the bounce plays alongside instead of delaying the action.
+- Screens fade in within ~250 ms (was ~700 ms); screen transitions take 120 ms.
+- The animated background renders at 1/8 size and pauses when it isn't visible.
+- The countdown only re-lays out once a second.
+
 ## 0.5.1
 
 ### Fixed

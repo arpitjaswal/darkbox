@@ -20,7 +20,7 @@ import java.time.Duration
 @RunWith(AndroidJUnit4::class)
 class FlowTest {
     @Before fun setUp() {
-        Motion.entry = false
+        Motion.entry = false; Apps.reset()
         Kit.install("com.ubercab", "Uber"); Kit.install("com.google.android.apps.maps", "Maps"); Kit.install("com.instagram.android", "Instagram")
     }
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
@@ -35,7 +35,7 @@ class FlowTest {
         // apps: essentials pre-picked, add Instagram, layout Icons
         assertTrue(Kit.texts(root(a)).contains("What still works?"))
         assertTrue(Kit.texts(root(a)).contains("2 of 6"))
-        Kit.find(root(a), "Instagram").let { (it.parent.parent as android.view.View).performClick() }
+        Kit.clickRow(root(a), "Instagram")
         assertTrue(Kit.texts(root(a)).contains("3 of 6"))
         Kit.click(root(a), "Icons")
         Kit.click(root(a), "Continue")
@@ -67,7 +67,7 @@ class FlowTest {
         (1..8).forEach { Kit.install("com.example.app$it", "App $it") }
         val a = Robolectric.buildActivity(StartActivity::class.java).setup().get()
         Kit.click(root(a), "Get started")
-        (1..8).forEach { i -> (Kit.find(root(a), "App $i").parent.parent as android.view.View).performClick() }
+        (1..8).forEach { i -> Kit.clickRow(root(a), "App $i") }
         assertTrue(Kit.texts(root(a)).contains("6 of 6"))
     }
 

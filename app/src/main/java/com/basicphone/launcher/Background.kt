@@ -47,7 +47,27 @@ class LiquidBackground(c: Context, private val dark: Boolean) : View(c) {
     /** For static renders. */
     fun at(time: Float) { t = time; invalidate() }
 
-    override fun onDraw(cv: Canvas) = drawScene(cv, width.toFloat(), height.toFloat())
+    // Speed: the clouds are soft anyway, so render them at 1/8 size into a small bitmap and scale it up
+    // with filtering. Drawing four full-screen radial gradients every frame was the most expensive thing on screen.
+    private var small: Bitmap? = null
+    private val smallCanvas = Canvas()
+    private val blit = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val dst = Rect()
+
+    override fun onDraw(cv: Canvas) {
+        if (width == 0 || height == 0) return
+        val bw = maxOf(1, width / 8); val bh = maxOf(1, height / 8)
+        val bmp = small?.takeIf { it.width == bw && it.height == bh } ?: Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888).also { small = it; smallCanvas.setBitmap(it) }
+        drawScene(smallCanvas, bw.toFloat(), bh.toFloat())
+        dst.set(0, 0, width, height)
+        cv.drawBitmap(bmp, null, dst, blit)
+    }
+
+    /** Only animate while visible: no work behind other screens or with the screen off. */
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible && Motion.entry) { if (!anim.isStarted) anim.start() else anim.resume() } else anim.pause()
+    }
 
     private fun drawScene(cv: Canvas, w: Float, h: Float) {
         cv.drawColor(base)

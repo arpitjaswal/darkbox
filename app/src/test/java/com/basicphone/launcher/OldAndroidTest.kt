@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [28, 29])
 class OldAndroidTest {
-    @Before fun setUp() { Motion.entry = false; Kit.install("com.ubercab", "Uber") }
+    @Before fun setUp() { Motion.entry = false; Apps.reset(); Kit.install("com.ubercab", "Uber") }
 
     @Test fun setupAndHomeRender() {
         val a = Robolectric.buildActivity(StartActivity::class.java).setup().get()

@@ -46,5 +46,27 @@ object Kit {
     fun texts(v: View) = all(v).filterIsInstance<TextView>().map { it.text.toString() }
     fun find(v: View, text: String): TextView = all(v).filterIsInstance<TextView>().firstOrNull { it.text.toString() == text }
         ?: throw AssertionError("No view with text \"$text\". On screen: ${texts(v).filter { it.isNotBlank() }}")
+    /** Click a row in a (possibly scrolled) list: scrolls a RecyclerView until the text is on screen. */
+    fun clickRow(root: View, text: String) {
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50))   // let the frame lay the list out
+        var t = all(root).filterIsInstance<TextView>().firstOrNull { it.text.toString() == text }
+        if (t == null) {
+            val rv = all(root).filterIsInstance<androidx.recyclerview.widget.RecyclerView>().first()
+            for (i in 0 until rv.adapter!!.itemCount) {
+                rv.scrollToPosition(i)
+                rv.measure(View.MeasureSpec.makeMeasureSpec(rv.width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(rv.height, View.MeasureSpec.EXACTLY))
+                rv.layout(rv.left, rv.top, rv.right, rv.bottom)
+                t = all(rv).filterIsInstance<TextView>().firstOrNull { it.text.toString() == text }
+                if (t != null) break
+            }
+        }
+        var v: View = t ?: run {
+            val rv = all(root).filterIsInstance<androidx.recyclerview.widget.RecyclerView>().firstOrNull()
+            throw AssertionError("No row \"$text\" rv=${rv?.width}x${rv?.height} items=${rv?.adapter?.itemCount} children=${rv?.childCount} texts=${rv?.let { texts(it) }}")
+        }
+        while (!v.isClickable) v = v.parent as View
+        v.performClick()
+    }
+
     fun click(v: View, text: String) { val t = find(v, text); check(t.isEnabled) { "\"$text\" is disabled" }; t.performClick() }
 }

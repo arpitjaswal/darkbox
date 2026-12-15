@@ -32,6 +32,7 @@ class StartActivity : Activity() {
         if (Session.isActive(this)) { SessionActivity.bringToFront(this); finish(); return }
         hallway(light = true)
         render()
+        Apps.warm(this)          // build the app list in the background so "Edit" opens instantly
     }
 
     private fun loadDraft() {
@@ -53,7 +54,7 @@ class StartActivity : Activity() {
         when (step) {
             Step.WELCOME -> setContentView(Screens.welcome(this) { go(Step.APPS) })
             Step.APPS -> setContentView(Screens.pickApps(this, n, total, Apps.candidates(this), draftApps, draftLayout,
-                { draftLayout = it }, back) { go(Step.EXIT) })
+                { draftLayout = it }, back, { go(Step.EXIT) }, icons = { a, iv -> Apps.loadIcon(this, a.pkg, iv) }))
             Step.EXIT -> setContentView(Screens.pickExit(this, n, total, draftExit, { draftExit = it }, back) {
                 if (draftExit == Prefs.Exit.FRIEND) { draftKey = Prefs.newKey(); go(Step.KEY) } else finishSetup()
             })

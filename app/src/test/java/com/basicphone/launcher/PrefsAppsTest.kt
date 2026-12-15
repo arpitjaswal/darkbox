@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class PrefsAppsTest {
+    @org.junit.Before fun fresh() = Apps.reset()
     @Test fun defaultsBeforeSetup() {
         assertFalse(Prefs.setupDone(app)); assertNull(Prefs.apps(app))
         assertEquals(Prefs.Exit.FRIEND, Prefs.exit(app)); assertEquals(Prefs.Layout.BOTH, Prefs.layout(app))

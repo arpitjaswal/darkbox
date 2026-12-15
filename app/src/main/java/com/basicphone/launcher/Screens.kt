@@ -160,51 +160,107 @@ object Screens {
             content, c.primaryButton("Get started", R.drawable.ic_arrow_forward, onNext), null)
     }
 
+    /** How the picker gets icons. Default: use the item's own drawable (tests); the app passes the async cache. */
+    fun interface IconLoader { fun load(item: AppItem, into: ImageView) }
+    private val ownIcon = IconLoader { a, iv -> iv.setImageDrawable(a.icon) }
+
     fun pickApps(base: Context, step: Int, total: Int, candidates: List<AppItem>, selected: MutableList<String>,
-                 layout: Prefs.Layout, onLayout: (Prefs.Layout) -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
+                 layout: Prefs.Layout, onLayout: (Prefs.Layout) -> Unit, onBack: () -> Unit, onNext: () -> Unit,
+                 icons: IconLoader = ownIcon): View {
         val c = base.themed(false)
         val next = c.primaryButton("Continue", onClick = onNext)
         val count = c.chip("")
         fun refresh() { count.text = "${selected.size} of ${Prefs.MAX_APPS}"; next.isEnabled = selected.isNotEmpty() }
-        val list = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, c.dp(8)) }
-        val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(4), 0, 0, c.dp(4)) }
+
+        val box = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL }
+        val head = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(4), 0, 0, c.dp(6)) }
         head.addView(c.text("Suggested", TA.label, TA.variant), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)); head.addView(count)
-        list.addView(head)
-        val sug = candidates.filter { it.role.isNotEmpty() }; val rest = candidates.filter { it.role.isEmpty() }
-        fun group(items: List<AppItem>) {
-            if (items.isEmpty()) return
-            val card = c.card(dark = false, padH = 14, padV = 2)
-            items.forEachIndexed { i, a ->
-                if (i > 0) card.body.addView(c.divider(false))
-                val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(0, c.dp(8), 0, c.dp(8)) }
-                row.addView(c.appTile(a.icon, 38, false, a.label))
-                val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), 0, c.dp(8), 0) }
-                t.addView(c.text(a.label, TA.titleMedium).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-                if (a.role.isNotEmpty()) t.addView(c.text(a.role, TA.bodyMedium, TA.variant).apply { setPadding(0, c.dp(2), 0, 0) })
-                row.addView(t, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-                val box = MaterialCheckBox(c).apply { isChecked = a.pkg in selected; isClickable = false; contentDescription = a.label }
-                row.addView(box)
-                row.setOnClickListener {
-                    if (a.pkg in selected) { selected.remove(a.pkg); box.isChecked = false }
-                    else if (selected.size >= Prefs.MAX_APPS) count.shake()
-                    else { selected.add(a.pkg); box.isChecked = true }
-                    refresh()
-                }
-                card.body.addView(row)
-            }
-            list.addView(card, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        box.addView(head)
+        val list = androidx.recyclerview.widget.RecyclerView(c).apply {
+            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(c)
+            itemAnimator = null; setHasFixedSize(true); clipToPadding = false; setPadding(0, 0, 0, c.dp(8))
+            isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(c.dp(24)); overScrollMode = View.OVER_SCROLL_NEVER
+            adapter = AppPickerAdapter(c, candidates, selected, icons) { ok -> if (!ok) count.shake(); refresh() }
         }
-        group(sug)
-        if (rest.isNotEmpty()) {
-            list.addView(c.text("Everything else", TA.label, TA.variant).apply { setPadding(c.dp(4), c.dp(22), 0, c.dp(10)) })
-            group(rest)
-        }
+        box.addView(list, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         refresh()
         val show = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(0, c.dp(10), 0, 0) }
         show.addView(c.text("Inside the box, show", TA.label, TA.variant).apply { setPadding(c.dp(4), 0, 0, c.dp(6)) })
         show.addView(c.segmented(Prefs.Layout.entries.map { it to it.title }, layout, onLayout), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         return setupFrame(c, step, total, "What still works?", "Pick up to ${Prefs.MAX_APPS}. Tools, not feeds. Incoming calls always ring.",
-            c.scroller(list, 24), next, onBack, show)
+            box, next, onBack, show)
+    }
+
+    /**
+     * RecyclerView adapter for the picker: only visible rows exist, icons load lazily.
+     * Rows are grouped into two rounded blocks ("Suggested" and "Everything else").
+     */
+    private class AppPickerAdapter(
+        private val c: Context, items: List<AppItem>, private val selected: MutableList<String>,
+        private val icons: IconLoader, private val changed: (Boolean) -> Unit,
+    ) : androidx.recyclerview.widget.RecyclerView.Adapter<androidx.recyclerview.widget.RecyclerView.ViewHolder>() {
+        private sealed class Row { class Header(val text: String) : Row(); class App(val item: AppItem, val first: Boolean, val last: Boolean) : Row() }
+        private val rows: List<Row> = buildList {
+            val sug = items.filter { it.role.isNotEmpty() }; val rest = items.filter { it.role.isEmpty() }
+            sug.forEachIndexed { i, a -> add(Row.App(a, i == 0, i == sug.lastIndex)) }
+            if (rest.isNotEmpty()) { add(Row.Header("Everything else")); rest.forEachIndexed { i, a -> add(Row.App(a, i == 0, i == rest.lastIndex)) } }
+        }
+        private val r = c.dp(22).toFloat()
+        override fun getItemCount() = rows.size
+        override fun getItemViewType(pos: Int) = if (rows[pos] is Row.Header) 0 else 1
+        override fun getItemId(pos: Int) = pos.toLong()
+
+        private class AppHolder(val root: FrameLayout, val tile: MaterialCardView, val label: TextView, val role: TextView,
+                                val check: MaterialCheckBox, val divider: View) : androidx.recyclerview.widget.RecyclerView.ViewHolder(root)
+        private class HeadHolder(val t: TextView) : androidx.recyclerview.widget.RecyclerView.ViewHolder(t)
+
+        override fun onCreateViewHolder(parent: android.view.ViewGroup, type: Int): androidx.recyclerview.widget.RecyclerView.ViewHolder {
+            if (type == 0) return HeadHolder(c.text("", TA.label, TA.variant).apply {
+                setPadding(c.dp(4), c.dp(20), 0, c.dp(8)); layoutParams = android.view.ViewGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+            })
+            val root = FrameLayout(c).apply { layoutParams = android.view.ViewGroup.LayoutParams(MATCH_PARENT, WRAP_CONTENT) }
+            val row = LinearLayout(c).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(14), c.dp(8), c.dp(14), c.dp(8)) }
+            val tile = c.appTile(null, 38, false, "")
+            row.addView(tile)
+            val t = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; setPadding(c.dp(14), 0, c.dp(8), 0) }
+            val label = c.text("", TA.titleMedium).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+            val role = c.text("", TA.bodyMedium, TA.variant).apply { setPadding(0, c.dp(2), 0, 0) }
+            t.addView(label); t.addView(role)
+            row.addView(t, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            val check = MaterialCheckBox(c).apply { isClickable = false; isFocusable = false }
+            row.addView(check)
+            root.addView(row, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            val div = c.divider(false)
+            root.addView(div, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM).apply { leftMargin = c.dp(66); rightMargin = c.dp(14) })
+            return AppHolder(root, tile, label, role, check, div)
+        }
+
+        override fun onBindViewHolder(h: androidx.recyclerview.widget.RecyclerView.ViewHolder, pos: Int) {
+            when (val row = rows[pos]) {
+                is Row.Header -> (h as HeadHolder).t.text = row.text
+                is Row.App -> {
+                    h as AppHolder; val a = row.item
+                    h.label.text = a.label; h.role.text = a.role; h.role.visibility = if (a.role.isEmpty()) View.GONE else View.VISIBLE
+                    h.check.isChecked = a.pkg in selected; h.check.contentDescription = a.label
+                    h.divider.visibility = if (row.last) View.GONE else View.VISIBLE
+                    h.root.background = com.google.android.material.shape.MaterialShapeDrawable(
+                        com.google.android.material.shape.ShapeAppearanceModel.builder()
+                            .setTopLeftCornerSize(if (row.first) r else 0f).setTopRightCornerSize(if (row.first) r else 0f)
+                            .setBottomLeftCornerSize(if (row.last) r else 0f).setBottomRightCornerSize(if (row.last) r else 0f).build()
+                    ).apply { fillColor = android.content.res.ColorStateList.valueOf(0xB8FFFFFF.toInt()) }
+                    icons.load(a, h.tile.image)
+                    h.root.setOnClickListener {
+                        val ok = when {
+                            a.pkg in selected -> { selected.remove(a.pkg); true }
+                            selected.size >= Prefs.MAX_APPS -> false
+                            else -> { selected.add(a.pkg); true }
+                        }
+                        h.check.isChecked = a.pkg in selected
+                        changed(ok)
+                    }
+                }
+            }
+        }
     }
 
     fun pickExit(base: Context, step: Int, total: Int, exit: Prefs.Exit, onPick: (Prefs.Exit) -> Unit, onBack: () -> Unit, onNext: () -> Unit): View {
@@ -306,7 +362,7 @@ object Screens {
         private var last = -1
         fun update(leftMs: Long) {
             ring.setProgressCompat(((1f - leftMs.toFloat() / Session.LENGTH_MS) * 1000).toInt(), false)
-            digits.text = clock(leftMs)
+            val t = clock(leftMs); if (digits.text.toString() != t) digits.text = t   // only relayout once a second
             val i = (leftMs / 20_000).toInt() % QUOTES.size
             if (i != last) {
                 val first = last == -1; last = i
