@@ -40,15 +40,15 @@ class ScreensTest {
     ) }
     private val noop = object : Screens.SessionActions { override fun openApp(pkg: String) {} }
 
-    @Test fun start() = paparazzi.snapshot(Screens.start(paparazzi.context, Screens.StartModel(true, apps, 12, 9 * 3_600_000L), {}, {}))
-    @Test fun startNoOwner() = paparazzi.snapshot(Screens.start(paparazzi.context, Screens.StartModel(false, apps, 0, 0), {}, {}))
+    @Test fun start() = paparazzi.snapshot(Screens.start(paparazzi.context, Screens.StartModel(true, apps, 12, 9 * 3_600_000L), Prefs.Layout.BOTH, {}, {}, {}))
+    @Test fun startNoOwner() = paparazzi.snapshot(Screens.start(paparazzi.context, Screens.StartModel(false, apps, 0, 0), Prefs.Layout.BOTH, {}, {}, {}))
     @Test fun session() {
-        val (v, h) = Screens.session(paparazzi.context, apps, "7:42 pm", noop)
+        val (v, h) = Screens.session(paparazzi.context, apps, Prefs.Layout.BOTH, "7:42 pm", noop)
         h.dial.setStatic(1f - 1_722_000f / Session.LENGTH_MS, 1_722_000, 0.7f)
         paparazzi.snapshot(v)
     }
     @Test fun sessionAnimated() {
-        val (v, h) = Screens.session(paparazzi.context, apps, "7:42 pm", noop)
+        val (v, h) = Screens.session(paparazzi.context, apps, Prefs.Layout.BOTH, "7:42 pm", noop)
         ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 6000; interpolator = LinearInterpolator()
             addUpdateListener { h.update(1_722_000L - ((it.animatedValue as Float) * 6000).toLong()) }

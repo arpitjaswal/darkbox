@@ -126,7 +126,10 @@ fun LinearLayout.gap(dp: Int) = addView(View(context), LinearLayout.LayoutParams
 class SlideToConfirm(c: Context, text: String, private val onConfirm: () -> Unit) : FrameLayout(c) {
     private val knobSize = c.dp(56)
     private val pad = c.dp(5)
-    private val hint = c.label(text, 16f, T.medium(c), T.INK2).apply { gravity = Gravity.CENTER }
+    private val hint = c.label(text, 16f, T.medium(c), T.INK2).apply {
+        gravity = Gravity.CENTER; maxLines = 1; setPadding(c.dp(56 + 10), 0, c.dp(16), 0)
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    }
     private val knob = c.label("→", 22f, T.semibold(c), T.BG).apply {
         gravity = Gravity.CENTER; background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(T.INK) }
     }
@@ -162,4 +165,36 @@ class SlideToConfirm(c: Context, text: String, private val onConfirm: () -> Unit
             true
         }
     }
+}
+
+// ---------------------------------------------------------------- segmented control
+
+/** Single-choice pills, e.g. the session layout. */
+class Segmented<V>(c: Context, options: List<Pair<V, String>>, selected: V, private val onChange: (V) -> Unit) : LinearLayout(c) {
+    private val views = mutableListOf<Pair<V, TextView>>()
+    var value = selected; private set
+    init {
+        orientation = HORIZONTAL
+        options.forEachIndexed { i, (v, text) ->
+            val tv = c.label(text, 14f, T.medium(c)).apply {
+                gravity = Gravity.CENTER; setPadding(c.dp(6), c.dp(12), c.dp(6), c.dp(12)); maxLines = 1
+                pressable { if (value != v) { value = v; refresh(); onChange(v) } }
+            }
+            views += v to tv
+            addView(tv, LayoutParams(0, WRAP_CONTENT, 1f).apply { if (i > 0) leftMargin = c.dp(8) })
+        }
+        refresh()
+    }
+    private fun refresh() = views.forEach { (v, tv) ->
+        val on = v == value
+        tv.background = pill(if (on) T.INK else T.SURFACE); tv.setTextColor(if (on) T.BG else T.INK)
+    }
+}
+
+/** Vertical scroll area that bottom-aligns short content and fades its top edge when it scrolls. */
+fun Context.bottomScroll(content: LinearLayout): android.widget.ScrollView = android.widget.ScrollView(this).apply {
+    isFillViewport = true; isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER
+    isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(dp(40))
+    content.gravity = Gravity.BOTTOM
+    addView(content, android.widget.FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 }

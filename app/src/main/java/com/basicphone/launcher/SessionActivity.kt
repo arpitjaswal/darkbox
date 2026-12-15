@@ -48,7 +48,7 @@ class SessionActivity : Activity(), Screens.SessionActions {
             if (!inLockTask()) try { startLockTask() } catch (_: Exception) {}
             SessionService.start(this)
             val backAt = DateFormat.getTimeFormat(this).format(System.currentTimeMillis() + Session.remaining(this))
-            val (view, h) = Screens.session(this, Apps.items(this), backAt, this)
+            val (view, h) = Screens.session(this, Apps.items(this), Prefs.layout(this), backAt, this)
             handle = h; setContentView(view)
             handler.post(tick)
         } else if (showingDone) showDone()

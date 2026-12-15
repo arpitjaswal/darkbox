@@ -15,6 +15,7 @@ class StartActivity : Activity() {
 
     private fun render() = setContentView(Screens.start(this,
         Screens.StartModel(Lockdown.isOwner(this), Apps.items(this), Session.count(this), Session.totalMs(this)),
+        Prefs.layout(this), onLayout = { Prefs.setLayout(this, it) },
         onStart = { SessionActivity.beginSession(this); finish() },
         onRemove = { confirmRemove() }))
 

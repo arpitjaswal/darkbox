@@ -13,6 +13,8 @@ goes back to normal by itself.
 4. At 0:00 it opens up by itself. *Done.* Tap "Another 45" or go back to your phone.
 
 Between sessions your phone is completely normal, and your usual launcher stays the default.
+On the start screen you choose how the session screen shows apps: **icons and names**, **icons only** or **names only**
+(you can only change this between sessions).
 
 ## How tight it is
 | Escape attempt | Result |
@@ -78,5 +80,6 @@ real updates, because a device-owner app can only be updated with the same signi
 | `SessionService.kt` | Runs the session from start to finish: checkpoints, brings you back when the screen turns off, ends at 0:00 |
 | `BootReceiver.kt` | Puts you back into the box after a restart |
 | `SessionActivity.kt` / `StartActivity.kt` | The box, and the start screen |
+| `Prefs.kt` | Session screen layout (icons and names / icons / names) |
 | `Apps.kt` | The fixed allowlist: Phone, Messages, UPI, rides, Maps |
 | `Screens.kt` / `Components.kt` / `Countdown.kt` / `Theme.kt` | UI |

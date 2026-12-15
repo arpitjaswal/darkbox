@@ -27,7 +27,7 @@ class CooldownDial(c: Context) : View(c) {
     private val orb = Paint(Paint.ANTI_ALIAS_FLAG)
     private val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = T.INK; typeface = T.display(c); textAlign = Paint.Align.CENTER
-        textSize = 76 * resources.displayMetrics.scaledDensity; fontFeatureSettings = "tnum, lnum"
+        fontFeatureSettings = "tnum, lnum"
     }
 
     private val rollAnim = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -95,7 +95,11 @@ class CooldownDial(c: Context) : View(c) {
                 cx + cos(a).toFloat() * outer, cy + sin(a).toFloat() * outer, tick)
         }
 
-        // ---- rolling digits (tabular: every slot the same width)
+        // ---- rolling digits (tabular). Sized from the dial, not the font scale, so they always fit inside.
+        digits.textSize = r * 0.50f
+        val fit = r * 1.30f
+        val probe = digits.measureText("0") * 4 + digits.measureText(":")
+        if (probe > fit) digits.textSize *= fit / probe
         val fm = digits.fontMetrics
         val baseline = cy - (fm.ascent + fm.descent) / 2
         val digitW = digits.measureText("0"); val colonW = digits.measureText(":")
