@@ -139,7 +139,7 @@ Lockdown itself still needs a real phone to confirm, since only a device owner o
 
 ### Releases
 
-Push a tag like `v0.6.0` and the **Release** workflow builds the APK, signs it with the release key and publishes it on
+Open **Actions → Release → Run workflow** and type a version like `v0.6.0` (or push that tag), and the workflow builds the APK, signs it with the release key and publishes it on
 GitHub Releases. The key comes from repository secrets `DARKBOX_KEYSTORE_B64` (the keystore, base64),
 `DARKBOX_KEYSTORE_PASSWORD` and `DARKBOX_KEY_ALIAS`. Without them, local and CI builds are signed with the debug key.
 
