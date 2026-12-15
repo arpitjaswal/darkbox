@@ -73,7 +73,8 @@ When the 45 minutes are up, the phone goes back to normal by itself.
 Darkbox has to be set as the phone's **device owner**, and Android only allows that on a phone with **no accounts and
 no extra users or work profiles**. Remove them first; you can add them back straight after.
 
-1. Download or build `Darkbox.apk` (see [Building](#building)) and install it.
+1. Download the latest `Darkbox-vX.Y.Z.apk` from [**Releases**](https://github.com/arpitjaswal/darkbox/releases/latest) and open it.
+   Android will ask you to allow installing apps from your browser or Files app; allow it once.
 2. Open Darkbox and tap **Set it up**. The wizard makes Darkbox device owner on the phone itself, through
    [Shizuku](https://github.com/RikkaApps/Shizuku), with no computer (Android 11+, needs Wi-Fi). It:
    - sends you to Google Play for Shizuku;
@@ -136,8 +137,11 @@ Requirements: JDK 17 and the Android SDK (platform 35).
 Logic and flow tests run on [Robolectric](https://robolectric.org), which runs the real Android framework on the JVM.
 Lockdown itself still needs a real phone to confirm, since only a device owner on real hardware enforces lock-task mode.
 
-> [!NOTE]
-> Release builds are currently signed with the debug key. Set up your own signing config before publishing.
+### Releases
+
+Push a tag like `v0.6.0` and the **Release** workflow builds the APK, signs it with the release key and publishes it on
+GitHub Releases. The key comes from repository secrets `DARKBOX_KEYSTORE_B64` (the keystore, base64),
+`DARKBOX_KEYSTORE_PASSWORD` and `DARKBOX_KEY_ALIAS`. Without them, local and CI builds are signed with the debug key.
 
 ## How it works
 
@@ -187,7 +191,7 @@ Darkbox draws only its background and logo itself.
 
 ## Roadmap
 
-- [ ] Signed release builds and GitHub Releases
+- [x] Signed release builds and GitHub Releases
 - [ ] Schedules ("every weekday at 9")
 - [ ] Session history
 - [ ] Translations

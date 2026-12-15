@@ -11,6 +11,8 @@
 - Wireless debugging is switched off again once Darkbox is owner.
 - "I have a computer" shows and copies the adb command.
 
+- Signed APKs on GitHub Releases, published by a Release workflow when a version tag is pushed.
+
 ### Fixed
 - Step progress bars no longer animate up from zero each time a setup page opens.
 

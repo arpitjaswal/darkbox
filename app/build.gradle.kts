@@ -3,6 +3,9 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("app.cash.paparazzi")
 }
+/** Path to the release keystore, set only in the release workflow. */
+val releaseKey: String? = System.getenv("DARKBOX_KEYSTORE")?.takeIf { it.isNotBlank() && file(it).exists() }
+
 android {
     namespace = "com.basicphone.launcher"
     compileSdk = 35
@@ -13,11 +16,19 @@ android {
         versionCode = 8
         versionName = "0.6.0"
     }
+    signingConfigs {
+        if (releaseKey != null) create("release") {
+            storeFile = file(releaseKey)
+            storePassword = System.getenv("DARKBOX_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("DARKBOX_KEY_ALIAS") ?: "darkbox"
+            keyPassword = System.getenv("DARKBOX_KEY_PASSWORD") ?: System.getenv("DARKBOX_KEYSTORE_PASSWORD")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signed with the debug key so the APK installs directly. Use your own keystore for long-term use.
-            signingConfig = signingConfigs.getByName("debug")
+            // Official releases are signed in CI with the key from repository secrets; everything else uses the debug key.
+            signingConfig = if (releaseKey != null) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
