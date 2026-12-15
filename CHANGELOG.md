@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0
+
+### Added
+- **Set up without a computer.** "Set it up" on the home screen opens a five-step wizard that makes Darkbox device
+  owner through Shizuku over Wireless debugging. Each page is worked out from the phone's real state, so leaving for
+  Settings or Shizuku and coming back always lands on the right step; it moves on by itself once Shizuku is running.
+- The wizard lists the accounts (by app: Google, WhatsApp…) and extra users or profiles that are in the way, and links to where to remove them.
+- dpm errors are explained in plain words (accounts, extra users, another owner, Xiaomi's security toggle).
+- Wireless debugging is switched off again once Darkbox is owner.
+- "I have a computer" shows and copies the adb command.
+
+### Fixed
+- Step progress bars no longer animate up from zero each time a setup page opens.
+
 ## 0.5.2
 
 ### Faster

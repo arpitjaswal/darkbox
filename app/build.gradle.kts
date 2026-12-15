@@ -10,8 +10,8 @@ android {
         applicationId = "com.basicphone.launcher"
         minSdk = 28
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.5.2"
+        versionCode = 8
+        versionName = "0.6.0"
     }
     buildTypes {
         release {
@@ -36,6 +36,8 @@ dependencies {
     implementation("com.github.skydoves:elasticviews:2.1.0")               // Elastic Views (press feedback)
     implementation("nl.dionsegijn:konfetti-xml:2.0.4")                     // Konfetti (session done)
     implementation("com.skyfishjy.ripplebackground:library:1.0.1@aar")     // Android Ripple Background (live pulse)
+    implementation("dev.rikka.shizuku:api:13.1.5")                         // Shizuku: device-owner setup without a computer
+    implementation("dev.rikka.shizuku:provider:13.1.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1") {  // real Android framework on the JVM
         exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")  // 158 MB; only for native SQLite/graphics

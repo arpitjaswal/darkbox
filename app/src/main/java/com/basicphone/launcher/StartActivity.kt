@@ -65,7 +65,9 @@ class StartActivity : Activity() {
                     Session.count(this), Session.totalMs(this)),
                     onStart = { SessionActivity.beginSession(this); finish() },
                     onApps = { loadDraft(); go(Step.APPS) },
-                    onMenu = { showMenu(it) }))
+                    onMenu = { showMenu(it) },
+                    onSetup = { startActivity(Intent(this, OwnerActivity::class.java)) },
+                    onAdb = { OwnerActivity.showAdb(this) }))
             }
         }
     }
@@ -112,7 +114,7 @@ class StartActivity : Activity() {
     private fun confirmRemove() {
         MaterialAlertDialogBuilder(this)
             .setTitle("Remove device owner?")
-            .setMessage("Darkbox will no longer be able to lock the phone, and you can uninstall it. Setting it up again needs adb.")
+            .setMessage("Darkbox will no longer be able to lock the phone, and you can uninstall it. You can set it up again from the home screen.")
             .setPositiveButton("Remove") { _, _ -> Lockdown.removeCompletely(this); render() }
             .setNegativeButton("Cancel", null).show()
     }

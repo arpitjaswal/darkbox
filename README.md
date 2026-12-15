@@ -73,27 +73,24 @@ When the 45 minutes are up, the phone goes back to normal by itself.
 Darkbox has to be set as the phone's **device owner**, and Android only allows that on a phone with **no accounts and
 no extra users or work profiles**. Remove them first; you can add them back straight after.
 
-1. Download or build `Darkbox.apk` (see [Building](#building)).
-2. Install it and make it device owner, from a computer with [adb](https://developer.android.com/tools/adb):
-   ```sh
-   adb install Darkbox.apk
-   adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
-   ```
-3. Add your accounts back, open Darkbox, and follow the setup.
+1. Download or build `Darkbox.apk` (see [Building](#building)) and install it.
+2. Open Darkbox and tap **Set it up**. The wizard makes Darkbox device owner on the phone itself, through
+   [Shizuku](https://github.com/RikkaApps/Shizuku), with no computer (Android 11+, needs Wi-Fi). It:
+   - sends you to Google Play for Shizuku;
+   - walks you through turning on Developer options and starting Shizuku over Wireless debugging, and moves on by itself once Shizuku is running;
+   - lists exactly which accounts and profiles are still on the phone, by app, and links to where to remove them;
+   - runs the device-owner command for you and explains any error in plain words;
+   - turns Wireless debugging off again and reminds you to sign back in. You can uninstall Shizuku afterwards.
+3. Add your accounts back and finish the setup in Darkbox.
 
 <details>
-<summary><b>No computer? Use Termux on the phone itself (Android 11+)</b></summary>
+<summary><b>Have a computer? Use adb instead</b></summary>
 
-1. Install [Termux](https://f-droid.org/packages/com.termux/) and run `pkg install android-tools`.
-2. Turn on **Developer options → Wireless debugging**, then open Termux and Settings in split screen.
-3. Tap **Pair device with pairing code** and run:
-   ```sh
-   adb pair localhost:<pairing port> <code>
-   adb connect localhost:<port shown on the Wireless debugging screen>
-   adb install Darkbox.apk
-   adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
-   ```
-4. Turn Wireless debugging off again.
+With [adb](https://developer.android.com/tools/adb) and USB debugging on:
+```sh
+adb install Darkbox.apk
+adb shell dpm set-device-owner com.basicphone.launcher/.AdminReceiver
+```
 </details>
 
 <details>
@@ -104,6 +101,7 @@ no extra users or work profiles**. Remove them first; you can add them back stra
 | `already some accounts on the device` | Remove every account (Google, Samsung, Xiaomi, WhatsApp Business…) |
 | `already several users` | Delete Secure Folder, Second space, Dual apps or the work profile |
 | `SecurityException` on Xiaomi | Turn on **USB debugging (Security settings)** |
+| Shizuku won't start | It needs Wi-Fi for Wireless debugging. On Android 9–10 it can only start from a computer |
 </details>
 
 **Uninstalling:** between sessions, open Darkbox → settings → **Remove device owner**, then uninstall as usual.
@@ -130,9 +128,10 @@ Requirements: JDK 17 and the Android SDK (platform 35).
 | `SessionLogicTest` | The 45-minute clock on uptime, reboots not counting, early vs full sessions, cool-down timing, friend-key tries and lock-out |
 | `PrefsAppsTest` | Setup choices, the six-app cap, the key stored only as a salted hash, which apps are allowed and suggested |
 | `LockdownTest` | Device-owner policy: lock-task allowlist and features, user restrictions, keyguard, uninstall block, and undoing all of it |
+| `OwnerSetupTest` | The device-owner wizard against a fake Shizuku: every step, reading accounts and profiles, plain-language errors, an account that signs back in, the computer route |
 | `FlowTest` | The real activities: setup end to end, sharing the key, home, starting a session, Back doing nothing, the timer ending, friend key right/wrong, cool-down, reboot |
 | `OldAndroidTest` | Setup, the box and the foreground service on Android 9 and 10 |
-| `ScreensTest`, `SmallScreenTest` | [Paparazzi](https://github.com/cashapp/paparazzi) snapshots of every screen, including a small 360×640 dp phone at 130% font size |
+| `ScreensTest`, `SmallScreenTest`, `OwnerScreensTest` | [Paparazzi](https://github.com/cashapp/paparazzi) snapshots of every screen, including a small 360×640 dp phone at 130% font size |
 
 Logic and flow tests run on [Robolectric](https://robolectric.org), which runs the real Android framework on the JVM.
 Lockdown itself still needs a real phone to confirm, since only a device owner on real hardware enforces lock-task mode.
@@ -184,6 +183,7 @@ Darkbox draws only its background and logo itself.
 | [Elastic Views](https://github.com/skydoves/ElasticViews) | Springy press on app tiles |
 | [Android Ripple Background](https://github.com/skyfishjy/android-ripple-background) | The pulsing "live" dot |
 | [Konfetti](https://github.com/DanielMartinus/Konfetti) | Celebration when a full session ends |
+| [Shizuku API](https://github.com/RikkaApps/Shizuku-API) | Device-owner setup without a computer |
 
 ## Roadmap
 

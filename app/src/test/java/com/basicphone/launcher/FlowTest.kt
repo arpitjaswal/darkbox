@@ -80,11 +80,12 @@ class FlowTest {
         assertTrue(Kit.texts(root(a)).contains("No way out until it ends."))
     }
 
-    @Test fun homeWithoutDeviceOwnerShowsSetupCommand() {
+    @Test fun homeWithoutDeviceOwnerOffersTheSetupWizard() {
         Prefs.save(app, listOf("com.ubercab"), Prefs.Exit.NONE, Prefs.Layout.BOTH, null)
         val a = Robolectric.buildActivity(StartActivity::class.java).setup().get()
         assertTrue(Kit.texts(root(a)).contains("One-time setup"))
-        assertTrue(Kit.texts(root(a)).any { it.contains("dpm set-device-owner") })
+        Kit.click(root(a), "Set it up")
+        assertEquals(OwnerActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
     }
 
     @Test fun openingDarkboxDuringASessionGoesStraightIntoTheBox() {

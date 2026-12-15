@@ -5,6 +5,8 @@
         <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.DIAL" /></intent>
         <intent><action android:name="android.intent.action.SENDTO" /><data android:scheme="smsto" /></intent>
+        <!-- Shizuku, the helper that makes Darkbox device owner without a computer -->
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -26,6 +28,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- One-time setup: become device owner through Shizuku, on the phone itself. -->
+        <activity
+            android:name=".OwnerActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Shizuku hands its connection to Darkbox through this provider. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <!-- The box. Lock-task root during a session. -->
         <activity

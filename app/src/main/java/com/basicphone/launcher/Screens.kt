@@ -44,7 +44,8 @@ object Screens {
         Prefs.Exit.COOLDOWN -> "Leaving early costs a 10-minute wait."
     }
 
-    fun home(base: Context, m: HomeModel, onStart: () -> Unit, onApps: () -> Unit, onMenu: (View) -> Unit): FrameLayout {
+    fun home(base: Context, m: HomeModel, onStart: () -> Unit, onApps: () -> Unit, onMenu: (View) -> Unit,
+             onSetup: () -> Unit = {}, onAdb: () -> Unit = {}): FrameLayout {
         val c = base.themed(false)
         val (root, col, _) = c.screen(dark = false)
         val enter = mutableListOf<View>()
@@ -94,11 +95,11 @@ object Screens {
         val bar: View = if (m.owner) c.slideToLock("Slide to lock for 45 min", onStart) else {
             val card = c.card(dark = false, padH = 18, padV = 16)
             card.body.addView(c.text("One-time setup", TA.titleMedium))
-            card.body.addView(c.text("Darkbox has to be device owner before it can lock anything. Run once from a computer:", TA.bodyMedium, TA.variant)
-                .apply { setPadding(0, c.dp(6), 0, c.dp(10)); setLineSpacing(0f, 1.2f) })
-            card.body.addView(c.text("adb shell dpm set-device-owner ${c.packageName}/.AdminReceiver", TA.bodyMedium).apply {
-                typeface = android.graphics.Typeface.MONOSPACE; textSize = 12f; setTextIsSelectable(true)
-                setPadding(c.dp(12), c.dp(10), c.dp(12), c.dp(10)); background = GradientDrawable().apply { setColor(0x0F1A1A1A); cornerRadius = c.dp(10).toFloat() }
+            card.body.addView(c.text("Darkbox needs one deep permission before it can lock anything. About 5 minutes, right on this phone.", TA.bodyMedium, TA.variant)
+                .apply { setPadding(0, c.dp(6), 0, c.dp(12)); setLineSpacing(0f, 1.2f) })
+            card.body.addView(c.primaryButton("Set it up", R.drawable.ic_arrow_forward, onSetup))
+            card.body.addView(c.textButton("I have a computer", onClick = onAdb).apply {
+                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = c.dp(2) }
             })
             card
         }
@@ -109,7 +110,7 @@ object Screens {
 
     // ================================================================ SETUP (light, one choice per screen)
 
-    private fun setupFrame(c: Context, step: Int, total: Int, title: String, subtitle: String, content: View,
+    internal fun setupFrame(c: Context, step: Int, total: Int, title: String, subtitle: String, content: View,
                            primary: MaterialButton, onBack: (() -> Unit)?, extra: View? = null): View {
         val (root, col, _) = c.screen(dark = false)
         val enter = mutableListOf<View>()
@@ -119,6 +120,8 @@ object Screens {
         if (total > 0) {
             val bar = com.google.android.material.progressindicator.LinearProgressIndicator(c).apply {
                 max = total * 100; isIndeterminate = false; progress = step * 100; trackCornerRadius = c.dp(4); trackThickness = c.dp(6)
+                // show where you are right away: no fill-up from zero each time a step opens
+                addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> (v as android.widget.ProgressBar).progressDrawable?.jumpToCurrentState() }
             }
             top.addView(bar, LinearLayout.LayoutParams(c.dp(96), WRAP_CONTENT))
             top.addView(c.text("$step of $total", TA.labelSmall, TA.variant).apply { setPadding(c.dp(10), 0, 0, 0) })
