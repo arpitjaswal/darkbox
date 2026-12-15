@@ -61,9 +61,15 @@ Then turn off Wireless debugging, add your accounts back, and install Uber, Maps
 **To uninstall:** between sessions, tap *Remove device owner* on the start screen, then uninstall normally.
 
 ## Design
-Instrument Serif and Geist (both open-license, OFL) on pure black. The session dial (`session.gif`) has 120 tick marks that
-light up as time passes, a glowing leading tick, a slowly breathing glow in the middle, and odometer-style digits.
-Icons are grey.
+Two warm worlds. **Outside a session is the cream "hallway"**: the start and done screens, with rounded cream cards,
+soft shadows and ink text. **Inside is the warm dark "room"** (`#1A1A1A`, never cold grey). There's one accent, green,
+and it only ever means *locked in*.
+
+- **Type:** DM Serif Display for titles, numbers and quotes; Inter for interface text. Both are open-license (OFL).
+- **Shapes:** everything is a pill or a circle. App icons are masked round and shown in warm grey.
+- **Motion:** one signature pulse, a slowly breathing green dot. The session dial (`session.gif`) has 120 ticks that
+  light up as time passes, a glowing green leading tick, a breathing green glow and odometer-style digits.
+- **Session layouts:** circular icons with names (3 per row), icons only (4 per row), or names as pills.
 
 ## Development
 ```sh

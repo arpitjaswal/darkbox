@@ -39,7 +39,16 @@ object Apps {
 
     fun icon(c: Context, pkg: String): Drawable? = try { c.packageManager.getApplicationIcon(pkg) } catch (e: Exception) { null }
 
-    fun items(c: Context) = allowed(c).map { Screens.AppItem(it, label(c, it), icon(c, it)) }
+    fun role(c: Context, pkg: String) = when {
+        pkg == dialer(c) -> "Calls"
+        pkg == sms(c) -> "Texts"
+        pkg in UPI -> "Payments"
+        pkg in RIDES -> "Rides"
+        pkg == MAPS -> "Directions"
+        else -> ""
+    }
+
+    fun items(c: Context) = allowed(c).map { Screens.AppItem(it, label(c, it), role(c, it), icon(c, it)) }
 
     fun launch(c: Context, pkg: String): Boolean {
         val intent = if (pkg == dialer(c)) Intent(Intent.ACTION_DIAL).setPackage(pkg)

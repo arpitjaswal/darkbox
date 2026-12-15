@@ -32,11 +32,11 @@ class ScreensTest {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.NoActionBar")
 
     private val apps by lazy { listOf(
-        Screens.AppItem("d", "Phone", FakeIcon(0xFF1E8E3E.toInt(), "✆")),
-        Screens.AppItem("s", "Messages", FakeIcon(0xFF1A73E8.toInt(), "✉")),
-        Screens.AppItem("g", "Google Pay", FakeIcon(0xFFEA4335.toInt(), "G")),
-        Screens.AppItem("u", "Uber", FakeIcon(0xFF202020.toInt(), "U")),
-        Screens.AppItem("m", "Maps", FakeIcon(0xFF34A853.toInt(), "M")),
+        Screens.AppItem("d", "Phone", "Calls", FakeIcon(0xFF1E8E3E.toInt(), "✆")),
+        Screens.AppItem("s", "Messages", "Texts", FakeIcon(0xFF1A73E8.toInt(), "✉")),
+        Screens.AppItem("g", "Google Pay", "Payments", FakeIcon(0xFFEA4335.toInt(), "G")),
+        Screens.AppItem("u", "Uber", "Rides", FakeIcon(0xFF202020.toInt(), "U")),
+        Screens.AppItem("m", "Maps", "Directions", FakeIcon(0xFF34A853.toInt(), "M")),
     ) }
     private val noop = object : Screens.SessionActions { override fun openApp(pkg: String) {} }
 
@@ -55,6 +55,14 @@ class ScreensTest {
             start()
         }
         paparazzi.gif(v, start = 0L, end = 6000L, fps = 20)
+    }
+    @Test fun sessionIcons() {
+        val (v, h) = Screens.session(paparazzi.context, apps, Prefs.Layout.ICONS, "7:42 pm", noop)
+        h.dial.setStatic(0.36f, 1_722_000, 0.7f); paparazzi.snapshot(v)
+    }
+    @Test fun sessionNames() {
+        val (v, h) = Screens.session(paparazzi.context, apps, Prefs.Layout.NAMES, "7:42 pm", noop)
+        h.dial.setStatic(0.36f, 1_722_000, 0.7f); paparazzi.snapshot(v)
     }
     @Test fun done() = paparazzi.snapshot(Screens.done(paparazzi.context, 13, 9 * 3_600_000L + 45 * 60_000L, {}, {}))
 }

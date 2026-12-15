@@ -26,7 +26,7 @@ class CooldownDial(c: Context) : View(c) {
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val orb = Paint(Paint.ANTI_ALIAS_FLAG)
     private val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = T.INK; typeface = T.display(c); textAlign = Paint.Align.CENTER
+        color = T.CTEXT; typeface = T.display(c); textAlign = Paint.Align.CENTER
         fontFeatureSettings = "tnum, lnum"
     }
 
@@ -70,7 +70,7 @@ class CooldownDial(c: Context) : View(c) {
         // ---- breathing orb
         val orbR = r * (0.50f + 0.16f * breath)
         orb.shader = RadialGradient(cx, cy, orbR,
-            intArrayOf(Color.argb((26 + 30 * breath).toInt(), 255, 236, 205), Color.argb((10 + 12 * breath).toInt(), 255, 236, 205), Color.TRANSPARENT),
+            intArrayOf(Color.argb((34 + 30 * breath).toInt(), 63, 174, 110), Color.argb((12 + 12 * breath).toInt(), 63, 174, 110), Color.TRANSPARENT),
             floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
         cv.drawCircle(cx, cy, orbR, orb)
 
@@ -85,19 +85,19 @@ class CooldownDial(c: Context) : View(c) {
             val len = when { leading -> 22 * density; major -> 12 * density; else -> 7 * density }
             tick.strokeWidth = if (leading) 3f * density else 1.6f * density
             tick.color = when {
-                leading -> T.INK
-                i < lit -> T.INK
-                else -> T.INK3
+                leading -> T.ACCENT
+                i < lit -> T.CTEXT
+                else -> T.DIVIDER_D
             }
-            tick.alpha = when { leading -> 255; i < lit -> 235; major -> 170; else -> 110 }
-            if (leading) tick.setShadowLayer(10 * density, 0f, 0f, Color.argb(200, 255, 236, 205)) else tick.clearShadowLayer()
+            tick.alpha = when { leading -> 255; i < lit -> 230; major -> 255; else -> 200 }
+            if (leading) tick.setShadowLayer(10 * density, 0f, 0f, Color.argb(220, 63, 174, 110)) else tick.clearShadowLayer()
             cv.drawLine(cx + cos(a).toFloat() * (outer - len), cy + sin(a).toFloat() * (outer - len),
                 cx + cos(a).toFloat() * outer, cy + sin(a).toFloat() * outer, tick)
         }
 
         // ---- rolling digits (tabular). Sized from the dial, not the font scale, so they always fit inside.
-        digits.textSize = r * 0.50f
-        val fit = r * 1.30f
+        digits.textSize = r * 0.46f
+        val fit = r * 1.25f
         val probe = digits.measureText("0") * 4 + digits.measureText(":")
         if (probe > fit) digits.textSize *= fit / probe
         val fm = digits.fontMetrics
@@ -123,5 +123,12 @@ class CooldownDial(c: Context) : View(c) {
             x += w
         }
         cv.restore()
+
+        // caption under the digits
+        caption.textSize = r * 0.075f
+        cv.drawText("LEFT", cx, baseline + fm.descent + r * 0.17f, caption)
+    }
+    private val caption = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = T.CTEXT3; typeface = T.bold(c); textAlign = Paint.Align.CENTER; letterSpacing = 0.2f
     }
 }

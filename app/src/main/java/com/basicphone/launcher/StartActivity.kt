@@ -10,6 +10,7 @@ class StartActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (Session.isActive(this)) { SessionActivity.bringToFront(this); finish(); return }
+        hallway(light = true)
         render()
     }
 

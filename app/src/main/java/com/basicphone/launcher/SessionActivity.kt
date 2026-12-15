@@ -44,6 +44,7 @@ class SessionActivity : Activity(), Screens.SessionActions {
         super.onResume()
         if (Session.isActive(this)) {
             showingDone = false
+            hallway(light = false)
             Lockdown.begin(this)
             if (!inLockTask()) try { startLockTask() } catch (_: Exception) {}
             SessionService.start(this)
@@ -63,6 +64,7 @@ class SessionActivity : Activity(), Screens.SessionActions {
     private fun showDone() {
         handler.removeCallbacks(tick); handle = null; showingDone = true
         if (inLockTask()) try { stopLockTask() } catch (_: Exception) {}
+        hallway(light = true)
         setContentView(Screens.done(this, Session.count(this), Session.totalMs(this),
             onAgain = { beginSession(this) },
             onClose = { showingDone = false; finishAndRemoveTask(); goToNormalHome() }))

@@ -11,7 +11,7 @@ class SmallScreenTest {
     private val apps by lazy {
         listOf("Phone" to 0xFF1E8E3E, "Messages" to 0xFF1A73E8, "Google Pay" to 0xFFEA4335, "PhonePe" to 0xFF5F259F,
             "Uber" to 0xFF202020, "Rapido" to 0xFFF9C935, "Maps" to 0xFF34A853)
-            .map { (n, col) -> Screens.AppItem(n, n, FakeIcon(col.toInt(), n.take(1))) }
+            .map { (n, col) -> Screens.AppItem(n, n, "Essential", FakeIcon(col.toInt(), n.take(1))) }
     }
     private val noop = object : Screens.SessionActions { override fun openApp(pkg: String) {} }
     private fun shot(l: Prefs.Layout) {

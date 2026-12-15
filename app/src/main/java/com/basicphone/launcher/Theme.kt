@@ -1,44 +1,69 @@
 package com.basicphone.launcher
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.util.TypedValue
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.TextView
 
-/** Design tokens. One palette, one typeface, a few sizes. */
+/**
+ * Two warm worlds:
+ *  • Hallway (cream, light) for outside a session: start and done.
+ *  • Room (warm near-black, never slate) for inside the box.
+ * One accent, green, which only ever means "live / locked in".
+ */
 object T {
-    const val BG = 0xFF000000.toInt()
-    const val SURFACE = 0xFF141312.toInt()
-    const val SURFACE_PRESSED = 0xFF24221F.toInt()
-    const val INK = 0xFFF2EFE9.toInt()      // warm white
-    const val INK2 = 0xFF8E8A84.toInt()     // secondary
-    const val INK3 = 0xFF45423E.toInt()     // tertiary, hairlines
-    const val AMBER = 0xFFFFB547.toInt()
-    const val RED = 0xFFFF6B5E.toInt()
-    const val GREEN = 0xFF8FD18B.toInt()
+    // Hallway
+    const val CREAM = 0xFFF2EFE4.toInt()
+    const val CREAM_CARD = 0xFFFBF9F1.toInt()
+    const val CREAM_PRESSED = 0xFFEAE6D8.toInt()
+    const val DIVIDER_L = 0xFFDDD8C8.toInt()
+    const val INK = 0xFF1A1A1A.toInt()
+    const val INK2 = 0xFF6B6453.toInt()
+    const val INK3 = 0xFF9A9483.toInt()
 
-    /** Test hook: swap typefaces per role ("light", "regular", "medium", "semibold"). */
+    // Room
+    const val ROOM = 0xFF1A1A1A.toInt()
+    const val SURF1 = 0xFF242220.toInt()
+    const val SURF2 = 0xFF2E2B27.toInt()
+    const val DIVIDER_D = 0xFF3A372F.toInt()
+    const val CTEXT = 0xFFF2EFE4.toInt()
+    const val CTEXT2 = 0xFFB8B2A0.toInt()
+    const val CTEXT3 = 0xFF837D6D.toInt()
+
+    // The single accent
+    const val ACCENT = 0xFF3FAE6E.toInt()
+    const val ACCENT_SOFT = 0x2E3FAE6E
+    const val ACCENT_INK = 0xFF07210F.toInt()
+
+    const val AMBER = 0xFFD98E2B.toInt()
+    const val AMBER_SOFT = 0x2ED98E2B
+    const val LEAVE = 0xFFE5575C.toInt()
+
+    /** Test hook: swap typefaces by role. */
     val overrides = HashMap<String, Typeface>()
     private val cache = HashMap<Int, Typeface>()
-    fun font(c: Context, id: Int): Typeface = cache.getOrPut(id) {
+    private fun font(c: Context, id: Int): Typeface = cache.getOrPut(id) {
         try { c.resources.getFont(id) } catch (e: Exception) { Typeface.DEFAULT }
     }
-    /** Display serif: clock, app names, titles, numbers. */
-    fun light(c: Context) = overrides["light"] ?: font(c, R.font.serif)
-    fun display(c: Context) = light(c)
+    /** DM Serif Display for titles, numbers and quotes. */
+    fun serif(c: Context) = overrides["serif"] ?: font(c, R.font.serif)
     fun italic(c: Context) = overrides["italic"] ?: font(c, R.font.serif_italic)
-    /** Geist for small UI text. */
-    fun regular(c: Context) = overrides["regular"] ?: font(c, R.font.geist_regular)
-    fun medium(c: Context) = overrides["medium"] ?: font(c, R.font.geist_medium)
-    fun semibold(c: Context) = overrides["semibold"] ?: font(c, R.font.geist_semibold)
+    fun display(c: Context) = serif(c)
+    /** Inter for every piece of UI text. */
+    fun regular(c: Context) = overrides["regular"] ?: font(c, R.font.sans_regular)
+    fun medium(c: Context) = overrides["medium"] ?: font(c, R.font.sans_medium)
+    fun semibold(c: Context) = overrides["semibold"] ?: font(c, R.font.sans_semibold)
+    fun bold(c: Context) = overrides["bold"] ?: font(c, R.font.sans_bold)
 }
 
 fun Context.dp(v: Number): Int =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
-/** Styled text factory used everywhere. */
 fun Context.label(
     s: CharSequence, sp: Float, face: Typeface = T.regular(this), color: Int = T.INK, tracking: Float = 0f,
 ): TextView = TextView(this).apply {
@@ -54,4 +79,13 @@ fun View.fitSystemBars() {
         v.setPadding(l + bars.left, t + bars.top, r + bars.right, b + bars.bottom)
         insets
     }
+}
+
+/** Dark icons on the cream hallway, light icons in the room. */
+fun Activity.hallway(light: Boolean) {
+    val bg = if (light) T.CREAM else T.ROOM
+    window.setBackgroundDrawable(ColorDrawable(bg))
+    @Suppress("DEPRECATION") run { window.statusBarColor = bg; window.navigationBarColor = bg }
+    val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+    window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
 }
